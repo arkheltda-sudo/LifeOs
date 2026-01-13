@@ -1,0 +1,3328 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LifeOS — Control Diario</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#0f1621; --panel2:#121c2a; --text:#e9f0ff; --muted:#a9b7d0;
+      --brand:#6ea8ff; --ok:#36d399; --warn:#fbbf24; --bad:#fb7185; --line:#213149;
+      --shadow: 0 12px 30px rgba(0,0,0,.25);
+      --radius:16px;
+    }
+    [data-theme="light"]{
+      --bg:#f6f8fc; --panel:#ffffff; --panel2:#f3f6ff; --text:#0b1220; --muted:#5b6b85;
+      --brand:#2b6bff; --ok:#12b981; --warn:#f59e0b; --bad:#ef4444; --line:#e4ebff;
+      --shadow: 0 12px 30px rgba(16, 24, 40, .08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      letter-spacing:.2px;
+    }
+    a{color:inherit}
+    button,input,select,textarea{font:inherit}
+    .app{max-width:1200px; margin:0 auto; padding:18px 16px 42px;}
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      position:sticky; top:0; z-index:10; padding:14px 0 10px;
+      background:linear-gradient(to bottom, var(--bg), rgba(0,0,0,0));
+      backdrop-filter:saturate(140%) blur(6px);
+    }
+    .brand{display:flex; align-items:center; gap:10px;}
+    .logo{
+      width:38px; height:38px; border-radius:12px;
+      background: radial-gradient(circle at 30% 30%, var(--brand), rgba(110,168,255,.2) 55%, transparent 65%),
+                  linear-gradient(135deg, rgba(110,168,255,.25), rgba(0,0,0,0));
+      border:1px solid rgba(110,168,255,.35);
+      box-shadow: var(--shadow);
+    }
+    .title h1{margin:0; font-size:16px; line-height:1.1}
+    .title p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+    .top-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 12px; border-radius:999px; border:1px solid var(--line);
+      background: color-mix(in oklab, var(--panel), transparent 10%);
+      box-shadow: 0 8px 20px rgba(0,0,0,.12);
+    }
+    .pill strong{font-size:12px}
+    .pill span{font-size:12px; color:var(--muted)}
+    .btn{
+      border:1px solid var(--line);
+      background: var(--panel);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.12);
+    }
+    .btn:hover{border-color: color-mix(in oklab, var(--brand), var(--line) 60%)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      background: linear-gradient(135deg, color-mix(in oklab, var(--brand), transparent 10%), color-mix(in oklab, var(--brand), transparent 60%));
+      border-color: color-mix(in oklab, var(--brand), var(--line) 40%);
+    }
+    .btn.ghost{background: transparent; box-shadow:none;}
+    .btn.small{padding:8px 10px; border-radius:10px; font-size:12px}
+    .btn.danger{border-color: color-mix(in oklab, var(--bad), var(--line) 40%)}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px;}
+    .tab{
+      padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+      background: transparent; cursor:pointer; color:var(--muted);
+    }
+    .tab.active{
+      background: var(--panel);
+      color:var(--text);
+      border-color: color-mix(in oklab, var(--brand), var(--line) 55%);
+      box-shadow: var(--shadow);
+    }
+    .grid{display:grid; gap:12px; grid-template-columns: 1.25fr .85fr;}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr}}
+    .card{
+      background: var(--panel);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0 0 10px; font-size:14px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+    .muted{color:var(--muted)}
+    .divider{height:1px; background:var(--line); margin:12px 0}
+    .kpis{display:grid; gap:10px; grid-template-columns:repeat(4, minmax(0,1fr))}
+    @media (max-width:980px){ .kpis{grid-template-columns:repeat(2, minmax(0,1fr))} }
+    .kpi{
+      background: var(--panel2);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+    }
+    .kpi .label{font-size:12px; color:var(--muted)}
+    .kpi .value{font-size:18px; margin-top:6px; font-weight:700}
+    .progress{
+      height:10px; background: color-mix(in oklab, var(--panel2), #000 12%);
+      border-radius:999px; border:1px solid var(--line);
+      overflow:hidden;
+    }
+    .progress > i{
+      display:block; height:100%;
+      width:0%;
+      background: linear-gradient(90deg, color-mix(in oklab, var(--ok), transparent 10%), color-mix(in oklab, var(--brand), transparent 10%));
+    }
+    .list{display:flex; flex-direction:column; gap:10px}
+    .habit{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+      padding:12px; border-radius:14px;
+      border:1px solid var(--line);
+      background: var(--panel2);
+    }
+    .habit-left{display:flex; gap:12px; align-items:flex-start}
+    .check{
+      width:22px; height:22px; border-radius:8px;
+      border:1px solid var(--line); background: var(--panel);
+      display:grid; place-items:center; cursor:pointer; user-select:none;
+    }
+    .check[data-done="true"]{
+      border-color: color-mix(in oklab, var(--ok), var(--line) 45%);
+      background: color-mix(in oklab, var(--ok), transparent 80%);
+    }
+    .check svg{opacity:.9}
+    .habit-meta{min-width:0}
+    .habit-name{font-weight:700; font-size:13px; margin:0}
+    .habit-sub{margin:4px 0 0; font-size:12px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap}
+    .tag{
+      font-size:11px; padding:4px 8px; border-radius:999px;
+      border:1px solid var(--line); background: rgba(0,0,0,.06);
+      color:var(--muted);
+    }
+    [data-theme="light"] .tag{background: rgba(43,107,255,.05)}
+    .tag.prio-high{border-color: color-mix(in oklab, var(--warn), var(--line) 55%); color: color-mix(in oklab, var(--warn), var(--text) 40%)}
+    .tag.prio-med{border-color: color-mix(in oklab, var(--brand), var(--line) 55%); color: color-mix(in oklab, var(--brand), var(--text) 40%)}
+    .tag.prio-low{border-color: var(--line)}
+    .habit-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+
+    .hint{
+      font-size:12px; color:var(--muted); line-height:1.35;
+      padding:10px 12px; border-radius:14px; border:1px dashed var(--line);
+      background: color-mix(in oklab, var(--panel2), transparent 25%);
+    }
+    .controls{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    }
+    .field{display:flex; flex-direction:column; gap:6px; min-width:160px;}
+    label{font-size:12px; color:var(--muted)}
+    input[type="date"], input[type="time"], input[type="text"], input[type="number"], select, textarea{
+      border:1px solid var(--line);
+      background: var(--panel2);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      outline:none;
+      min-height:40px;
+    }
+    textarea{min-height:90px; resize:vertical}
+    .right{margin-left:auto}
+    .two{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    @media(max-width:740px){ .two{grid-template-columns:1fr} }
+
+    /* Heatmap */
+    .heat-wrap{overflow:auto; padding-bottom:6px}
+    .heat{display:grid; grid-auto-flow:column; grid-auto-columns: 12px; gap:4px; align-items:start; min-width:max-content;}
+    .week{display:grid; grid-template-rows: repeat(7, 12px); gap:4px;}
+    .day{
+      width:12px; height:12px; border-radius:3px;
+      border:1px solid var(--line);
+      background: color-mix(in oklab, var(--panel2), transparent 12%);
+    }
+    .day[data-lvl="0"]{background: color-mix(in oklab, var(--panel2), transparent 12%)}
+    .day[data-lvl="1"]{background: color-mix(in oklab, var(--brand), transparent 80%)}
+    .day[data-lvl="2"]{background: color-mix(in oklab, var(--brand), transparent 65%)}
+    .day[data-lvl="3"]{background: color-mix(in oklab, var(--ok), transparent 70%)}
+    .day[data-lvl="4"]{background: color-mix(in oklab, var(--ok), transparent 50%)}
+    .day[data-lvl="5"]{background: color-mix(in oklab, var(--ok), transparent 30%)}
+
+    .tooltip{
+      position:fixed; z-index:9999; pointer-events:none;
+      background: var(--panel);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:8px 10px;
+      font-size:12px;
+      color:var(--text);
+      box-shadow: var(--shadow);
+      opacity:0;
+      transform: translateY(6px);
+      transition: opacity .12s ease, transform .12s ease;
+      max-width:300px;
+    }
+    .tooltip.show{opacity:1; transform: translateY(0)}
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed; inset:0; background: rgba(0,0,0,.55);
+      display:none; align-items:center; justify-content:center;
+      padding:18px; z-index:50;
+    }
+    .modal-backdrop.show{display:flex}
+    .modal{
+      width:min(820px, 100%);
+      background: var(--panel);
+      border:1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal header{position:unset; background:none; padding:14px 14px 10px; margin:0;}
+    .modal .content{padding:0 14px 14px}
+    .modal .content p{margin:6px 0; color:var(--muted); font-size:12px; line-height:1.45}
+    .modal .actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; padding:0 14px 14px}
+    canvas{
+      width:100%; height:240px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: color-mix(in oklab, var(--panel2), transparent 20%);
+    }
+    .notice{
+      padding:10px 12px;
+      border:1px solid var(--line);
+      background: color-mix(in oklab, var(--panel2), transparent 18%);
+      border-radius: 14px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.4;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      background: color-mix(in oklab, var(--panel2), transparent 10%);
+      font-size:12px; color:var(--muted);
+    }
+    .dot{width:8px; height:8px; border-radius:999px; background: var(--muted);}
+    .dot.ok{background: var(--ok)}
+    .dot.warn{background: var(--warn)}
+    .dot.bad{background: var(--bad)}
+    .hide{display:none !important}
+
+    /* Dashboard extras */
+    .dash-grid{display:grid; gap:12px; grid-template-columns: 1fr 1fr;}
+    @media (max-width: 980px){ .dash-grid{grid-template-columns:1fr} }
+    .mini{font-size:12px;color:var(--muted)}
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .legend .item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .sw{width:10px;height:10px;border-radius:3px;border:1px solid var(--line);background: var(--panel2)}
+    .table{
+      width:100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow:hidden;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: var(--panel2);
+    }
+    .table th, .table td{
+      text-align:left;
+      padding:10px 10px;
+      font-size:12px;
+      border-bottom:1px solid var(--line);
+    }
+    .table th{color:var(--muted); font-weight:600; background: color-mix(in oklab, var(--panel2), #000 6%);}
+    .table tr:last-child td{border-bottom:none}
+    .chkline{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .multi{
+      max-height: 160px;
+      overflow:auto;
+      padding:10px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background: var(--panel2);
+    }
+    .multi label{
+      display:flex; align-items:center; gap:8px;
+      padding:6px 2px;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    /* Metrics */
+    .metric-kpi .value{font-size:20px}
+  </style>
+</head>
+
+<body>
+<div class="app" id="app" data-theme="dark">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div class="title">
+        <h1>LifeOS</h1>
+        <p>Control diario simple (checks) · Ventanas de recordatorio</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="pill" title="Estado del día">
+        <strong id="pillDate">—</strong>
+        <span id="pillStatus">Cargando…</span>
+      </div>
+      <button class="btn small ghost" id="btnNotify">🔔 Notificaciones</button>
+      <button class="btn small" id="btnTheme">🌙 / ☀️</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab active" data-view="today" role="tab" aria-selected="true">Hoy</button>
+    <button class="tab" data-view="dashboard" role="tab" aria-selected="false">Tablero</button>
+    <button class="tab" data-view="metrics" role="tab" aria-selected="false">Métricas</button>
+    <button class="tab" data-view="habits" role="tab" aria-selected="false">Hábitos</button>
+    <button class="tab" data-view="settings" role="tab" aria-selected="false">Config</button>
+    <button class="tab" data-view="data" role="tab" aria-selected="false">Datos</button>
+  </nav>
+
+  <!-- TODAY -->
+  <section id="view-today" class="view">
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span>✅ Hoy</span>
+          <span class="row">
+            <span class="badge" id="currentWindowBadge"><span class="dot warn"></span><span id="currentWindowText">—</span></span>
+            <button class="btn small" id="btnPrevDay">◀</button>
+            <input type="date" id="datePicker" aria-label="Seleccionar fecha" />
+            <button class="btn small" id="btnNextDay">▶</button>
+            <button class="btn small primary" id="btnMarkAll">Completar pendientes</button>
+          </span>
+        </h2>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Progreso del día</div>
+            <div class="value" id="kpiTodayPct">—%</div>
+            <div class="progress" aria-label="Progreso del día"><i id="barToday"></i></div>
+          </div>
+          <div class="kpi">
+            <div class="label">Completados</div>
+            <div class="value" id="kpiDone">—</div>
+            <div class="muted" style="font-size:12px;margin-top:6px" id="kpiTotal">— hábitos</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Racha global</div>
+            <div class="value" id="kpiStreak">—</div>
+            <div class="muted" style="font-size:12px;margin-top:6px">días (≥ 70% completado)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Ventana actual</div>
+            <div class="value" id="kpiWindow">—</div>
+            <div class="muted" style="font-size:12px;margin-top:6px" id="kpiWindowHint">—</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="controls">
+          <div class="row">
+            <span class="badge" id="alertBadge">
+              <span class="dot ok" id="alertDot"></span>
+              <span id="alertText">Todo bien.</span>
+            </span>
+            <span class="muted" style="font-size:12px" id="autosaveText">—</span>
+          </div>
+          <div class="row right">
+            <button class="btn small" id="btnRescuePlan">🧯 Plan de rescate</button>
+            <button class="btn small" id="btnSuggestions">✨ Sugerencias</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px" class="list" id="todayList"></div>
+        <div style="margin-top:12px" class="hint" id="todayHint">
+          Tip: marca rápido los checks. El tablero mostrará tu consistencia semanal/mensual/anual.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>⚡ Enfoque de hoy</span>
+          <span class="muted" style="font-weight:400; font-size:12px" id="focusSubtitle">—</span>
+        </h2>
+
+        <div class="notice" id="todayCoach">Cargando sugerencias…</div>
+
+        <div class="divider"></div>
+
+        <h2 style="margin-top:0">
+          <span>🎯 Objetivo del día</span>
+          <span class="muted" style="font-weight:400; font-size:12px">Top 3</span>
+        </h2>
+
+        <div class="two">
+          <div class="field">
+            <label for="top1">Top 1</label>
+            <input id="top1" type="text" placeholder="Ej: Entrenar + 30 min lectura" />
+          </div>
+          <div class="field">
+            <label for="top2">Top 2</label>
+            <input id="top2" type="text" placeholder="Ej: 1 bloque de foco profundo" />
+          </div>
+          <div class="field">
+            <label for="top3">Top 3</label>
+            <input id="top3" type="text" placeholder="Ej: Meditar + dormir bien" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn primary" id="btnSaveTop">Guardar Top 3</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2 style="margin-top:0">
+          <span>📝 Nota rápida</span>
+          <span class="muted" style="font-weight:400; font-size:12px">1–2 líneas</span>
+        </h2>
+
+        <div class="field">
+          <textarea id="quickNote" placeholder="¿Qué salió bien hoy? ¿Qué ajustarás mañana?"></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn small" id="btnClearNote">Limpiar</button>
+          <button class="btn primary" id="btnSaveNote">Guardar nota</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD (más gráfico y entendible) -->
+  <section id="view-dashboard" class="view hide">
+    <div class="card">
+      <h2>
+        <span>📊 Tablero (visual)</span>
+        <span class="row">
+          <div class="field">
+            <label for="periodMode">Periodo</label>
+            <select id="periodMode">
+              <option value="week">Esta semana</option>
+              <option value="month" selected>Este mes</option>
+              <option value="year">Este año</option>
+              <option value="last7">Últimos 7 días</option>
+              <option value="last30">Últimos 30 días</option>
+              <option value="last365">Últimos 365 días</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dashDateAnchor">Referencia</label>
+            <input type="date" id="dashDateAnchor" />
+          </div>
+          <div class="field">
+            <label for="habitFocus">Actividad</label>
+            <select id="habitFocus"></select>
+          </div>
+          <button class="btn small" id="btnRefreshDash">Actualizar</button>
+        </span>
+      </h2>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Consistencia (promedio)</div>
+          <div class="value" id="kpiCons">—%</div>
+          <div class="progress"><i id="barCons"></i></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Mejor racha (en periodo)</div>
+          <div class="value" id="kpiBestStreak">—</div>
+          <div class="mini">días seguidos (≥ éxito)</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Días perfectos</div>
+          <div class="value" id="kpiPerfect">—</div>
+          <div class="mini">≥ 95%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Estado</div>
+          <div class="value" id="kpiState">—</div>
+          <div class="mini" id="kpiStateSub">—</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="dash-grid">
+        <div>
+          <h2 style="margin-top:0">
+            <span>📈 Tendencia diaria</span>
+            <span class="muted" style="font-weight:400; font-size:12px" id="trendTitle">—</span>
+          </h2>
+          <canvas id="trendChart" width="1000" height="280" aria-label="Tendencia"></canvas>
+
+          <div class="legend">
+            <div class="item"><span class="sw" style="background: color-mix(in oklab, var(--brand), transparent 50%);"></span> Progreso (%)</div>
+            <div class="item"><span class="sw" style="background: color-mix(in oklab, var(--ok), transparent 55%);"></span> Puntos</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="notice" id="dashCoach">Sugerencias aparecerán aquí.</div>
+        </div>
+
+        <div>
+          <h2 style="margin-top:0">
+            <span>🏆 Ranking por hábito</span>
+            <span class="muted" style="font-weight:400; font-size:12px">cumplimiento en el periodo</span>
+          </h2>
+          <canvas id="barByHabit" width="1000" height="280" aria-label="Barras por hábito"></canvas>
+          <div class="mini" style="margin-top:8px">
+            Tip: si un hábito está bajo 60%, muévelo a “any” o ponlo en “morning” durante 7 días.
+          </div>
+
+          <div class="divider"></div>
+
+          <h2 style="margin-top:0">
+            <span>🧭 Distribución por ventanas</span>
+            <span class="muted" style="font-weight:400; font-size:12px">dónde se te cae el día</span>
+          </h2>
+          <canvas id="donutWindows" width="1000" height="280" aria-label="Donut por ventanas"></canvas>
+          <div class="mini" id="windowsHint">—</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="two">
+        <div>
+          <h2 style="margin-top:0">
+            <span>🗓️ Mapa de consistencia</span>
+            <span class="muted" style="font-weight:400; font-size:12px">últimos 365 días (clic para ir al día)</span>
+          </h2>
+          <div class="heat-wrap">
+            <div class="heat" id="heatmap" aria-label="Mapa de consistencia"></div>
+          </div>
+          <div class="mini" style="margin-top:8px">
+            Escala: 0% → 100% (cuadrados más “fuertes” = más hábitos cumplidos).
+          </div>
+        </div>
+
+        <div>
+          <h2 style="margin-top:0">
+            <span>🧾 Resumen entendible</span>
+            <span class="muted" style="font-weight:400; font-size:12px" id="summaryTitle">—</span>
+          </h2>
+          <table class="table" aria-label="Tabla resumen">
+            <thead>
+              <tr>
+                <th>Actividad</th>
+                <th>Cumplimiento</th>
+                <th>Hecho</th>
+                <th>Falló</th>
+                <th>Mejor racha</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTable"></tbody>
+          </table>
+
+          <div class="divider"></div>
+
+          <h2 style="margin-top:0">
+            <span>🧹 Borrar registros (seleccionados)</span>
+            <span class="muted" style="font-weight:400; font-size:12px">solo borra el historial del periodo</span>
+          </h2>
+
+          <div class="multi" id="deleteMulti"></div>
+
+          <div class="row" style="justify-content:flex-end; margin-top:10px">
+            <button class="btn danger" id="btnDeleteSelectedLogs">Borrar actividades seleccionadas</button>
+          </div>
+
+          <div class="mini" style="margin-top:8px">
+            Esto no elimina el hábito: solo borra los checks guardados en el rango actual.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- METRICS (nuevo módulo) -->
+  <section id="view-metrics" class="view hide">
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span>📏 Perfil y métricas</span>
+          <span class="muted" style="font-weight:400; font-size:12px">seguimiento mensual + evolución</span>
+        </h2>
+
+        <div class="two">
+          <div class="field">
+            <label for="mHeightCm">Altura (cm)</label>
+            <input type="number" id="mHeightCm" min="80" max="250" placeholder="Ej: 173" />
+          </div>
+          <div class="field">
+            <label for="mStartWeightKg">Peso inicial (kg)</label>
+            <input type="number" id="mStartWeightKg" min="20" max="300" step="0.1" placeholder="Ej: 79.0" />
+          </div>
+          <div class="field">
+            <label for="mGoalWeightKg">Peso meta (kg)</label>
+            <input type="number" id="mGoalWeightKg" min="20" max="300" step="0.1" placeholder="Ej: 75.0" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn primary" id="btnSaveProfile">Guardar perfil</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="kpis">
+          <div class="kpi metric-kpi">
+            <div class="label">IMC actual</div>
+            <div class="value" id="kpiBMI">—</div>
+            <div class="mini" id="kpiBMIClass">—</div>
+          </div>
+          <div class="kpi metric-kpi">
+            <div class="label">Peso actual</div>
+            <div class="value" id="kpiWNow">—</div>
+            <div class="mini" id="kpiWDelta">—</div>
+          </div>
+          <div class="kpi metric-kpi">
+            <div class="label">Meta</div>
+            <div class="value" id="kpiWGoal">—</div>
+            <div class="mini" id="kpiWToGoal">—</div>
+          </div>
+          <div class="kpi metric-kpi">
+            <div class="label">Última actualización</div>
+            <div class="value" id="kpiLastMetric">—</div>
+            <div class="mini">mensual</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2 style="margin-top:0">
+          <span>🗓️ Registrar mes</span>
+          <span class="muted" style="font-weight:400; font-size:12px">guarda 1 registro por mes</span>
+        </h2>
+
+        <div class="two">
+          <div class="field">
+            <label for="mmMonth">Mes</label>
+            <input type="month" id="mmMonth" />
+          </div>
+          <div class="field">
+            <label for="mmWeight">Peso (kg)</label>
+            <input type="number" id="mmWeight" min="20" max="300" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="mmWaist">Cintura (cm)</label>
+            <input type="number" id="mmWaist" min="30" max="200" step="0.1" placeholder="Opcional" />
+          </div>
+          <div class="field">
+            <label for="mmBodyFat">Grasa %</label>
+            <input type="number" id="mmBodyFat" min="1" max="60" step="0.1" placeholder="Opcional" />
+          </div>
+          <div class="field">
+            <label for="mmRestHR">FC reposo</label>
+            <input type="number" id="mmRestHR" min="30" max="140" step="1" placeholder="Opcional" />
+          </div>
+          <div class="field">
+            <label for="mmSleepAvg">Sueño promedio (h)</label>
+            <input type="number" id="mmSleepAvg" min="0" max="12" step="0.1" placeholder="Opcional" />
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:flex-end; margin-top:10px">
+          <button class="btn small" id="btnClearMetricForm">Limpiar</button>
+          <button class="btn primary" id="btnSaveMonthlyMetric">Guardar mes</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="notice">
+          Recomendación: registra el mismo día cada mes (ej: día 1) para que la evolución sea consistente.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📊 Evolución</span>
+          <span class="row">
+            <div class="field" style="min-width:220px">
+              <label for="metricChartMode">Gráfica</label>
+              <select id="metricChartMode">
+                <option value="weight" selected>Peso</option>
+                <option value="bmi">IMC</option>
+                <option value="waist">Cintura</option>
+                <option value="bodyfat">Grasa %</option>
+                <option value="resthr">FC reposo</option>
+                <option value="sleep">Sueño (h)</option>
+              </select>
+            </div>
+            <button class="btn small" id="btnRefreshMetrics">Actualizar</button>
+          </span>
+        </h2>
+
+        <canvas id="metricsChart" width="1000" height="280" aria-label="Evolución mensual"></canvas>
+
+        <div class="divider"></div>
+
+        <h2 style="margin-top:0">
+          <span>📋 Historial mensual</span>
+          <span class="muted" style="font-weight:400; font-size:12px">editar / borrar</span>
+        </h2>
+
+        <div style="overflow:auto">
+          <table class="table" aria-label="Tabla métricas">
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>Peso</th>
+                <th>IMC</th>
+                <th>Cintura</th>
+                <th>Grasa %</th>
+                <th>FC</th>
+                <th>Sueño</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTable"></tbody>
+          </table>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="notice" id="metricsCoach">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HABITS -->
+  <section id="view-habits" class="view hide">
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span>🧩 Tus hábitos</span>
+          <span class="row">
+            <button class="btn small primary" id="btnNewHabit">+ Nuevo</button>
+            <button class="btn small" id="btnSeed">Reset a hábitos recomendados</button>
+          </span>
+        </h2>
+        <div class="list" id="habitsList"></div>
+        <div class="hint" style="margin-top:12px">
+          Recomendación: Mantén 8–12 hábitos activos. Los “Alta” prioridad te empujan cuando el día está pesado.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>✍️ Editor de hábito</span><span class="muted" style="font-weight:400; font-size:12px" id="habitEditorHint">—</span></h2>
+
+        <div class="two">
+          <div class="field">
+            <label for="hName">Nombre</label>
+            <input type="text" id="hName" placeholder="Ej: Meditación" />
+          </div>
+          <div class="field">
+            <label for="hWindow">Ventana</label>
+            <select id="hWindow">
+              <option value="morning">Mañana</option>
+              <option value="afternoon">Tarde</option>
+              <option value="evening">Noche</option>
+              <option value="any">Cualquier momento</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hPriority">Prioridad</label>
+            <select id="hPriority">
+              <option value="high">Alta</option>
+              <option value="med" selected>Media</option>
+              <option value="low">Baja</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hActive">Estado</label>
+            <select id="hActive">
+              <option value="true" selected>Activo</option>
+              <option value="false">Pausado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn danger" id="btnDeleteHabit">Eliminar</button>
+          <button class="btn" id="btnCancelHabit">Cancelar</button>
+          <button class="btn primary" id="btnSaveHabit">Guardar</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="notice">
+          Esta versión está optimizada para <b>checks simples</b>. Si en el futuro quieres minutos/horas, se puede extender.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view hide">
+    <div class="grid">
+      <div class="card">
+        <h2><span>⚙️ Configuración</span><span class="muted" style="font-weight:400; font-size:12px">Recordatorios por ventanas</span></h2>
+
+        <div class="two">
+          <div class="field">
+            <label for="mStart">Mañana inicio</label>
+            <input type="time" id="mStart" />
+          </div>
+          <div class="field">
+            <label for="mEnd">Mañana fin</label>
+            <input type="time" id="mEnd" />
+          </div>
+
+          <div class="field">
+            <label for="aStart">Tarde inicio</label>
+            <input type="time" id="aStart" />
+          </div>
+          <div class="field">
+            <label for="aEnd">Tarde fin</label>
+            <input type="time" id="aEnd" />
+          </div>
+
+          <div class="field">
+            <label for="eStart">Noche inicio</label>
+            <input type="time" id="eStart" />
+          </div>
+          <div class="field">
+            <label for="eEnd">Noche fin</label>
+            <input type="time" id="eEnd" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="two">
+          <div class="field">
+            <label for="quietOn">Modo silencioso</label>
+            <select id="quietOn">
+              <option value="true">Activado</option>
+              <option value="false">Desactivado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quietStart">Silencio desde</label>
+            <input type="time" id="quietStart" />
+          </div>
+          <div class="field">
+            <label for="quietEnd">Silencio hasta</label>
+            <input type="time" id="quietEnd" />
+          </div>
+          <div class="field">
+            <label for="alertCooldown">Cooldown de alertas (min)</label>
+            <input type="number" id="alertCooldown" min="1" max="180" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="two">
+          <div class="field">
+            <label for="daySuccess">Día “exitoso” (%)</label>
+            <input type="number" id="daySuccess" min="50" max="100" />
+          </div>
+          <div class="field">
+            <label for="autoRescueAt">Plan rescate si son las</label>
+            <input type="time" id="autoRescueAt" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn" id="btnResetSettings">Restaurar defaults</button>
+          <button class="btn primary" id="btnSaveSettings">Guardar</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="notice">
+          🔔 Tip: Activa notificaciones y mantén el cooldown (ej. 20 min) para que te recuerde sin ser molesto.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>🧠 Motor de sugerencias</span><span class="muted" style="font-weight:400; font-size:12px">Reglas simples, útiles</span></h2>
+        <div class="list" id="rulesList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATA -->
+  <section id="view-data" class="view hide">
+    <div class="grid">
+      <div class="card">
+        <h2><span>💾 Exportar / Importar</span><span class="muted" style="font-weight:400; font-size:12px">Excel + JSON</span></h2>
+        <div class="row" style="gap:12px">
+          <button class="btn primary" id="btnExportExcel">Exportar a Excel</button>
+          <button class="btn" id="btnExportJSON">Exportar JSON</button>
+          <input type="file" id="importFile" accept="application/json" />
+        </div>
+        <div class="divider"></div>
+        <div class="notice" id="dataStatus">
+          Excel genera un archivo compatible con Microsoft Excel (tablas + hojas). JSON es respaldo completo para restaurar.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>🧨 Reset</span><span class="muted" style="font-weight:400; font-size:12px">Cuidado</span></h2>
+        <div class="notice">
+          Esto borra <b>todo</b> (hábitos, registros, configuración, métricas). Haz export primero.
+        </div>
+        <div class="divider"></div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn danger" id="btnHardReset">Borrar todo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+
+  <!-- Modal container -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header>
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div class="title">
+            <h1 id="modalTitle">—</h1>
+            <p id="modalSub">—</p>
+          </div>
+        </div>
+        <button class="btn small ghost" id="btnCloseModal" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="content" id="modalContent"></div>
+      <div class="actions" id="modalActions"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   LifeOS — Offline-first, checks simples, ventanas
+   - IndexedDB (preferido) + fallback a localStorage
+   - Export a Excel (XML 2003 .xls compatible)
+   - Nuevo módulo de Métricas mensuales
+   ========================================================= */
+
+(() => {
+  "use strict";
+
+  // ---------- Helpers ----------
+  const $ = (q, el=document) => el.querySelector(q);
+  const $$ = (q, el=document) => Array.from(el.querySelectorAll(q));
+  const pad2 = (n) => String(n).padStart(2,"0");
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  };
+  const parseISODate = (iso) => {
+    const [y,m,dd] = iso.split("-").map(Number);
+    return new Date(y, m-1, dd);
+  };
+  const addDaysISO = (iso, delta) => {
+    const d = parseISODate(iso);
+    d.setDate(d.getDate()+delta);
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  };
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const fmtPct = (n) => `${Math.round(n)}%`;
+  const nowHM = () => {
+    const d = new Date();
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  };
+  const hmToMin = (hm) => {
+    const [h,m] = hm.split(":").map(Number);
+    return h*60 + m;
+  };
+  const inTimeRange = (hm, start, end) => {
+    const t = hmToMin(hm), s = hmToMin(start), e = hmToMin(end);
+    if (s <= e) return t >= s && t <= e;
+    return t >= s || t <= e;
+  };
+  const isoToMonth = (iso) => iso.slice(0,7); // YYYY-MM
+  const monthNow = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
+  };
+
+  // Week helpers: Monday-based week
+  function startOfWeekISO(anchorISO){
+    const d = parseISODate(anchorISO);
+    const day = d.getDay(); // 0 Sun..6 Sat
+    const diff = (day === 0) ? -6 : (1 - day); // Monday start
+    d.setDate(d.getDate() + diff);
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  }
+  function endOfWeekISO(anchorISO){
+    return addDaysISO(startOfWeekISO(anchorISO), 6);
+  }
+  function startOfMonthISO(anchorISO){
+    const d = parseISODate(anchorISO);
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-01`;
+  }
+  function endOfMonthISO(anchorISO){
+    const d = parseISODate(anchorISO);
+    const y = d.getFullYear(), m = d.getMonth();
+    const last = new Date(y, m+1, 0);
+    return `${last.getFullYear()}-${pad2(last.getMonth()+1)}-${pad2(last.getDate())}`;
+  }
+  function startOfYearISO(anchorISO){
+    const d = parseISODate(anchorISO);
+    return `${d.getFullYear()}-01-01`;
+  }
+  function endOfYearISO(anchorISO){
+    const d = parseISODate(anchorISO);
+    return `${d.getFullYear()}-12-31`;
+  }
+
+  // ---------- Default data ----------
+  const DEFAULT_SETTINGS = {
+    theme: "dark",
+    windows: {
+      morning: { start:"07:00", end:"09:00" },
+      afternoon:{ start:"12:00", end:"14:00" },
+      evening: { start:"20:00", end:"22:00" }
+    },
+    quiet: { on:true, start:"22:30", end:"06:30" },
+    alertCooldownMin: 20,
+    daySuccessPct: 70,
+    autoRescueAt: "18:30",
+    notificationsEnabled: false
+  };
+
+  const DEFAULT_PROFILE = {
+    heightCm: null,
+    startWeightKg: null,
+    goalWeightKg: null
+  };
+
+  const SEED_HABITS = () => ([
+    { name:"Actividad física / ejercicios", window:"morning", priority:"high", active:true },
+    { name:"Dieta saludable", window:"any", priority:"high", active:true },
+    { name:"Buen dormir", window:"evening", priority:"high", active:true },
+    { name:"Foco en resultados (Deep Work)", window:"afternoon", priority:"high", active:true },
+    { name:"Lectura", window:"evening", priority:"med", active:true },
+    { name:"Meditación", window:"morning", priority:"med", active:true },
+    { name:"Aprendizaje de una habilidad", window:"afternoon", priority:"med", active:true },
+    { name:"Hidratación", window:"any", priority:"med", active:true },
+    { name:"Journaling / reflexión diaria", window:"evening", priority:"low", active:true },
+    { name:"Gratitud", window:"evening", priority:"low", active:true },
+    { name:"Planeación del día (Top 3)", window:"morning", priority:"med", active:true },
+    { name:"Orden y disciplina (entorno)", window:"any", priority:"low", active:true }
+  ].map(h => ({...h, id: crypto.randomUUID(), type:"check"})));
+
+  // ---------- Storage (IndexedDB + fallback) ----------
+  const DB_NAME = "lifeos_db";
+  const DB_VER = 2; // bumped for metrics/profile stores
+  let db = null;
+  let storageMode = "indexeddb";
+
+  function idbOpen(){
+    return new Promise((resolve,reject) => {
+      if (!("indexedDB" in window)) {
+        storageMode = "localstorage";
+        resolve(null);
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (ev) => {
+        const d = ev.target.result;
+        if (!d.objectStoreNames.contains("habits")) d.createObjectStore("habits", { keyPath:"id" });
+        if (!d.objectStoreNames.contains("logs")) d.createObjectStore("logs", { keyPath:"date" });
+        if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta", { keyPath:"key" });
+
+        // NEW: metrics/profile
+        if (!d.objectStoreNames.contains("metrics")) d.createObjectStore("metrics", { keyPath:"month" }); // YYYY-MM
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbTx(storeName, mode="readonly"){
+    const tx = db.transaction(storeName, mode);
+    return tx.objectStore(storeName);
+  }
+
+  async function kvGet(key){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_meta_"+key);
+      return raw ? JSON.parse(raw) : null;
+    }
+    const store = idbTx("meta");
+    return new Promise((resolve,reject)=>{
+      const req = store.get(key);
+      req.onsuccess = () => resolve(req.result ? req.result.value : null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function kvSet(key, value){
+    if (storageMode === "localstorage"){
+      localStorage.setItem("lifeos_meta_"+key, JSON.stringify(value));
+      return;
+    }
+    const store = idbTx("meta","readwrite");
+    return new Promise((resolve,reject)=>{
+      const req = store.put({key, value});
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function getAllHabits(){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_habits");
+      return raw ? JSON.parse(raw) : [];
+    }
+    const store = idbTx("habits");
+    return new Promise((resolve,reject)=>{
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function putHabit(habit){
+    if (storageMode === "localstorage"){
+      const habits = await getAllHabits();
+      const idx = habits.findIndex(h=>h.id===habit.id);
+      if (idx>=0) habits[idx]=habit; else habits.push(habit);
+      localStorage.setItem("lifeos_habits", JSON.stringify(habits));
+      return;
+    }
+    const store = idbTx("habits","readwrite");
+    return new Promise((resolve,reject)=>{
+      const req = store.put(habit);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function deleteHabit(id){
+    if (storageMode === "localstorage"){
+      const habits = await getAllHabits();
+      localStorage.setItem("lifeos_habits", JSON.stringify(habits.filter(h=>h.id!==id)));
+      const logs = await getAllLogs();
+      for (const l of logs){
+        if (l.items && l.items[id]) delete l.items[id];
+      }
+      localStorage.setItem("lifeos_logs", JSON.stringify(logs));
+      return;
+    }
+    const store = idbTx("habits","readwrite");
+    await new Promise((resolve,reject)=>{
+      const req = store.delete(id);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+    const logs = await getAllLogs();
+    for (const l of logs){
+      if (l.items && l.items[id]) delete l.items[id];
+      await putLog(l);
+    }
+  }
+
+  async function getLog(date){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_logs");
+      const logs = raw ? JSON.parse(raw) : [];
+      return logs.find(x=>x.date===date) || null;
+    }
+    const store = idbTx("logs");
+    return new Promise((resolve,reject)=>{
+      const req = store.get(date);
+      req.onsuccess=()=>resolve(req.result || null);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function putLog(log){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_logs");
+      const logs = raw ? JSON.parse(raw) : [];
+      const idx = logs.findIndex(x=>x.date===log.date);
+      if (idx>=0) logs[idx]=log; else logs.push(log);
+      localStorage.setItem("lifeos_logs", JSON.stringify(logs));
+      return;
+    }
+    const store = idbTx("logs","readwrite");
+    return new Promise((resolve,reject)=>{
+      const req = store.put(log);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function getAllLogs(){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_logs");
+      return raw ? JSON.parse(raw) : [];
+    }
+    const store = idbTx("logs");
+    return new Promise((resolve,reject)=>{
+      const req = store.getAll();
+      req.onsuccess=()=>resolve(req.result || []);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+
+  // Metrics store
+  async function getAllMetrics(){
+    if (storageMode === "localstorage"){
+      const raw = localStorage.getItem("lifeos_metrics");
+      return raw ? JSON.parse(raw) : [];
+    }
+    const store = idbTx("metrics");
+    return new Promise((resolve,reject)=>{
+      const req = store.getAll();
+      req.onsuccess=()=>resolve(req.result || []);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function putMetric(m){
+    if (storageMode === "localstorage"){
+      const all = await getAllMetrics();
+      const idx = all.findIndex(x=>x.month===m.month);
+      if (idx>=0) all[idx]=m; else all.push(m);
+      localStorage.setItem("lifeos_metrics", JSON.stringify(all));
+      return;
+    }
+    const store = idbTx("metrics","readwrite");
+    return new Promise((resolve,reject)=>{
+      const req = store.put(m);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function deleteMetric(month){
+    if (storageMode === "localstorage"){
+      const all = await getAllMetrics();
+      localStorage.setItem("lifeos_metrics", JSON.stringify(all.filter(x=>x.month!==month)));
+      return;
+    }
+    const store = idbTx("metrics","readwrite");
+    return new Promise((resolve,reject)=>{
+      const req = store.delete(month);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+
+  // ---------- App state ----------
+  const state = {
+    settings: structuredClone(DEFAULT_SETTINGS),
+    profile: structuredClone(DEFAULT_PROFILE),
+    habits: [],
+    activeHabits: [],
+    date: todayISO(),
+    log: null,
+    editorHabitId: null,
+    lastAlertAt: 0,
+    lastAutosaveTs: 0,
+
+    // dashboard
+    dash: {
+      mode: "month",
+      anchor: todayISO(),
+      focusHabitId: "__all__"
+    },
+
+    // metrics
+    metrics: []
+  };
+
+  // ---------- UI refs ----------
+  const appEl = $("#app");
+  const datePicker = $("#datePicker");
+  const todayList = $("#todayList");
+  const habitsList = $("#habitsList");
+  const tooltip = $("#tooltip");
+
+  // Dashboard
+  const periodMode = $("#periodMode");
+  const dashDateAnchor = $("#dashDateAnchor");
+  const habitFocus = $("#habitFocus");
+  const heatmap = $("#heatmap");
+  const summaryTable = $("#summaryTable");
+  const deleteMulti = $("#deleteMulti");
+
+  // Metrics
+  const metricsChart = $("#metricsChart");
+  const metricChartMode = $("#metricChartMode");
+  const metricsTable = $("#metricsTable");
+
+  // Modal
+  const modalBackdrop = $("#modalBackdrop");
+  const modalTitle = $("#modalTitle");
+  const modalSub = $("#modalSub");
+  const modalContent = $("#modalContent");
+  const modalActions = $("#modalActions");
+
+  // ---------- Init ----------
+  async function init(){
+    try{ db = await idbOpen(); }catch(e){ storageMode = "localstorage"; }
+
+    const savedSettings = await kvGet("settings");
+    if (savedSettings) state.settings = {...DEFAULT_SETTINGS, ...savedSettings};
+
+    const savedProfile = await kvGet("profile");
+    if (savedProfile) state.profile = {...DEFAULT_PROFILE, ...savedProfile};
+
+    applyTheme(state.settings.theme);
+
+    let habits = await getAllHabits();
+    if (!habits || habits.length === 0){
+      habits = SEED_HABITS();
+      for (const h of habits) await putHabit(h);
+    }
+    state.habits = habits;
+    recomputeActiveHabits();
+
+    state.metrics = (await getAllMetrics()).sort((a,b)=>a.month.localeCompare(b.month));
+
+    state.date = todayISO();
+    datePicker.value = state.date;
+
+    await loadLogForDate(state.date);
+
+    bindEvents();
+
+    renderToday();
+    renderHabits();
+    renderSettings();
+    renderRules();
+
+    // init dashboard defaults
+    state.dash.anchor = todayISO();
+    dashDateAnchor.value = state.dash.anchor;
+    periodMode.value = state.dash.mode;
+    renderHabitFocusSelect();
+
+    await refreshDashboard();
+
+    renderMetrics();
+
+    // timers
+    setInterval(tickReminders, 60*1000);
+    setInterval(tickAutoRescue, 60*1000);
+    tickReminders();
+    tickAutoRescue();
+
+    updateTopPill();
+  }
+
+  function recomputeActiveHabits(){
+    state.activeHabits = state.habits.filter(h=>h.active);
+  }
+
+  async function loadLogForDate(date){
+    let log = await getLog(date);
+    if (!log){
+      log = { date, items:{}, top3:{top1:"",top2:"",top3:""}, note:"" };
+      await putLog(log);
+    }
+    state.log = log;
+  }
+
+  function applyTheme(theme){
+    state.settings.theme = theme;
+    appEl.setAttribute("data-theme", theme);
+  }
+
+  // ---------- Tabs / Views ----------
+  function setView(view){
+    $$(".tab").forEach(t=>{
+      const active = t.dataset.view === view;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", active ? "true":"false");
+    });
+    $$(".view").forEach(v=>v.classList.add("hide"));
+    $("#view-"+view).classList.remove("hide");
+    updateTopPill();
+
+    if (view === "dashboard") refreshDashboard();
+    if (view === "habits") renderHabits();
+    if (view === "settings") renderSettings();
+    if (view === "metrics") renderMetrics();
+  }
+
+  // ---------- Rendering: Today ----------
+  function getDoneForHabit(habitId){
+    const item = state.log?.items?.[habitId];
+    return item ? !!item.done : false;
+  }
+
+  async function setDone(habitId, done){
+    if (!state.log.items) state.log.items = {};
+    state.log.items[habitId] = {...(state.log.items[habitId]||{}), done:!!done, ts: Date.now()};
+    await putLog(state.log);
+    state.lastAutosaveTs = Date.now();
+    renderToday();
+    updateTopPill();
+  }
+
+  function dayStats(date, habits, log){
+    const active = habits.filter(h=>h.active);
+    const total = active.length || 1;
+    let done = 0;
+    for (const h of active){
+      const d = log?.items?.[h.id]?.done ? 1 : 0;
+      done += d;
+    }
+    const pct = (done/total)*100;
+    return { total, done, pct };
+  }
+
+  function currentWindowName(){
+    const hm = nowHM();
+    const w = state.settings.windows;
+    if (inTimeRange(hm, w.morning.start, w.morning.end)) return "morning";
+    if (inTimeRange(hm, w.afternoon.start, w.afternoon.end)) return "afternoon";
+    if (inTimeRange(hm, w.evening.start, w.evening.end)) return "evening";
+    return "off";
+  }
+  function windowLabel(k){
+    if (k==="morning") return "Mañana";
+    if (k==="afternoon") return "Tarde";
+    if (k==="evening") return "Noche";
+    if (k==="any") return "Cualquier momento";
+    return "Fuera de ventana";
+  }
+  function windowHint(k){
+    const w = state.settings.windows;
+    if (k==="morning") return `${w.morning.start}–${w.morning.end}`;
+    if (k==="afternoon") return `${w.afternoon.start}–${w.afternoon.end}`;
+    if (k==="evening") return `${w.evening.start}–${w.evening.end}`;
+    return "—";
+  }
+
+  function prioLabel(p){
+    if (p==="high") return "Alta";
+    if (p==="med") return "Media";
+    return "Baja";
+  }
+
+  function prioTagClass(p){
+    if (p==="high") return "prio-high";
+    if (p==="med") return "prio-med";
+    return "prio-low";
+  }
+
+  function renderToday(){
+    const {total, done, pct} = dayStats(state.date, state.habits, state.log);
+
+    $("#kpiTodayPct").textContent = fmtPct(pct);
+    $("#kpiDone").textContent = `${done}`;
+    $("#kpiTotal").textContent = `de ${total} hábitos`;
+    $("#barToday").style.width = `${clamp(pct,0,100)}%`;
+
+    const w = currentWindowName();
+    $("#kpiWindow").textContent = windowLabel(w);
+    $("#kpiWindowHint").textContent = (w==="off") ? "Fuera de ventanas configuradas" : windowHint(w);
+
+    const badge = $("#currentWindowBadge");
+    $("#currentWindowText").textContent = (w==="off") ? "Fuera de ventana" : `Ventana: ${windowLabel(w)}`;
+    badge.querySelector(".dot").className = "dot " + (w==="off" ? "bad" : "warn");
+
+    $("#autosaveText").textContent = state.lastAutosaveTs ? `Guardado: ${new Date(state.lastAutosaveTs).toLocaleTimeString()}` : "—";
+
+    computeGlobalStreak().then(st => $("#kpiStreak").textContent = st);
+
+    todayList.innerHTML = "";
+    const active = state.activeHabits.slice().sort((a,b)=>{
+      const pr = {high:0, med:1, low:2};
+      return pr[a.priority]-pr[b.priority];
+    });
+
+    if (active.length === 0){
+      todayList.innerHTML = `<div class="notice">No tienes hábitos activos. Ve a “Hábitos” y crea/activa algunos.</div>`;
+    } else {
+      for (const h of active){
+        const done = getDoneForHabit(h.id);
+        const el = document.createElement("div");
+        el.className = "habit";
+        el.innerHTML = `
+          <div class="habit-left">
+            <div class="check" role="checkbox" tabindex="0" aria-checked="${done ? "true":"false"}" data-done="${done}">
+              ${done ? checkSVG() : ""}
+            </div>
+            <div class="habit-meta">
+              <p class="habit-name">${escapeHTML(h.name)}</p>
+              <div class="habit-sub">
+                <span class="tag ${prioTagClass(h.priority)}">Prioridad: ${prioLabel(h.priority)}</span>
+                <span class="tag">Ventana: ${windowLabel(h.window)}${h.window!=="any" && h.window!=="off" ? " · "+ windowHint(h.window) : ""}</span>
+              </div>
+            </div>
+          </div>
+          <div class="habit-actions">
+            <button class="btn small ${done ? "" : "primary"}" data-action="toggle">${done ? "Desmarcar" : "Completar"}</button>
+          </div>
+        `;
+        const check = el.querySelector(".check");
+        const btn = el.querySelector('[data-action="toggle"]');
+        const toggle = async () => setDone(h.id, !done);
+        check.addEventListener("click", toggle);
+        check.addEventListener("keydown", (ev)=>{ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); toggle(); }});
+        btn.addEventListener("click", toggle);
+
+        todayList.appendChild(el);
+      }
+    }
+
+    const pending = getPendingForCurrentWindow();
+    const dot = $("#alertDot");
+    const txt = $("#alertText");
+    if (pending.length === 0){
+      dot.className = "dot ok";
+      txt.textContent = "Todo bien. Nada pendiente en tu ventana.";
+    } else {
+      dot.className = "dot warn";
+      txt.textContent = `Pendiente en ${windowLabel(currentWindowName())}: ${pending.length} hábito(s).`;
+    }
+
+    $("#top1").value = state.log.top3?.top1 || "";
+    $("#top2").value = state.log.top3?.top2 || "";
+    $("#top3").value = state.log.top3?.top3 || "";
+    $("#quickNote").value = state.log.note || "";
+
+    const coach = buildTodayCoach();
+    $("#todayCoach").innerHTML = coach.html;
+    $("#focusSubtitle").textContent = coach.subtitle;
+  }
+
+  function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, (m)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
+  }
+
+  function checkSVG(){
+    return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function getPendingForWindow(windowKey){
+    const pending = [];
+    for (const h of state.activeHabits){
+      if (h.window === "any") continue;
+      if (h.window !== windowKey) continue;
+      if (!getDoneForHabit(h.id)) pending.push(h);
+    }
+    return pending;
+  }
+
+  function getPendingForCurrentWindow(){
+    const w = currentWindowName();
+    if (w==="off") return [];
+    return getPendingForWindow(w);
+  }
+
+  // ---------- Suggestions engine ----------
+  function buildTodayCoach(){
+    const stats = dayStats(state.date, state.habits, state.log);
+    const hm = nowHM();
+    const w = currentWindowName();
+    const pendingNow = getPendingForCurrentWindow();
+
+    const parts = [];
+    let subtitle = "Micro-plan para ejecutar hoy";
+
+    if (w !== "off" && pendingNow.length>0){
+      parts.push(`<b>Ahora (${windowLabel(w)} ${windowHint(w)}):</b> completa estos hábitos pendientes:`);
+      parts.push(`<ul>${pendingNow.slice(0,6).map(h=>`<li>${escapeHTML(h.name)} <span class="muted">(prio ${prioLabel(h.priority)})</span></li>`).join("")}</ul>`);
+      if (pendingNow.length>6) parts.push(`<div class="muted">+ ${pendingNow.length-6} más…</div>`);
+      if (pendingNow.some(x=>x.priority==="high")) parts.push(`<div class="muted">Prioriza primero los de <b>Alta</b>.</div>`);
+    }
+
+    const rescueAt = state.settings.autoRescueAt || "18:30";
+    if (hmToMin(hm) >= hmToMin(rescueAt) && stats.pct < 70){
+      subtitle = "Plan de rescate (15–25 min)";
+      parts.push(`<b>Plan de rescate:</b> completa 3 hábitos rápidos hoy (elige los de alta prioridad).`);
+      parts.push(`<ol>
+        <li>1 hábito <b>Alta</b> (el más corto)</li>
+        <li>1 hábito <b>Media</b> (lectura/meditación)</li>
+        <li>1 hábito “any” (hidratación/orden)</li>
+      </ol>`);
+    }
+
+    if (stats.pct >= 80 && hmToMin(hm) <= hmToMin("14:30")){
+      subtitle = "Bonus opcional";
+      parts.push(`<b>Vas muy bien:</b> agrega un bonus pequeño: 5 min estiramiento + 1 párrafo de journaling.`);
+    }
+
+    if (parts.length === 0){
+      parts.push(`Hoy tu objetivo es consistencia: completa 1 hábito de <b>Alta</b> prioridad y 1 de bienestar (meditación/lectura).`);
+      parts.push(`<div class="muted">Tip: Si algo falla, que sea “poco”, no “cero”.</div>`);
+    }
+    return { subtitle, html: parts.join("") };
+  }
+
+  function buildDashboardCoach(summary){
+    const tips = [];
+
+    if (summary.consistency < 60){
+      tips.push(`<b>Recuperación:</b> Tu consistencia está en <b>${fmtPct(summary.consistency)}</b>. Reduce fricción: 2 hábitos “Alta” + 3 “Media”, el resto en pausa 7 días.`);
+    } else if (summary.consistency < 75){
+      tips.push(`<b>Estable:</b> Estás en <b>${fmtPct(summary.consistency)}</b>. Ajusta ventanas: pon “Alta” en mañana y tarde para evitar dejarlos al final.`);
+    } else {
+      tips.push(`<b>Fuerte:</b> Consistencia <b>${fmtPct(summary.consistency)}</b>. Mantén y sube 1 hábito (solo uno) a nivel “Alta” para consolidar.`);
+    }
+
+    if (summary.bestStreak >= 5){
+      tips.push(`<b>Protege tu racha:</b> ya lograste <b>${summary.bestStreak}</b> días seguidos. Diseña un “mínimo viable” para días pesados (3 hábitos).`);
+    } else {
+      tips.push(`<b>Construye racha:</b> tu mejor racha es <b>${summary.bestStreak}</b>. Objetivo: 5 días seguidos con ≥ ${state.settings.daySuccessPct}%.`);
+    }
+
+    if (summary.weakHabits.length){
+      const wh = summary.weakHabits.slice(0,3).map(h=>`${escapeHTML(h.name)} (${fmtPct(h.rate)})`).join(", ");
+      tips.push(`<b>Débiles:</b> ${wh}. Mueve uno a ventana “any” y uno a “morning” por 7 días.`);
+    }
+
+    if (summary.windowBreakdown){
+      const w = summary.windowBreakdown;
+      const worst = Object.entries(w).sort((a,b)=>a[1]-b[1])[0];
+      if (worst){
+        tips.push(`<b>Donde más fallas:</b> ${windowLabel(worst[0])}. Ajusta esa ventana: baja el número de hábitos ahí o muévelos a “any”.`);
+      }
+    }
+
+    return tips.join("<div style='height:10px'></div>");
+  }
+
+  // ---------- Rendering: Habits ----------
+  function renderHabits(){
+    recomputeActiveHabits();
+    habitsList.innerHTML = "";
+    const sorted = state.habits.slice().sort((a,b)=>{
+      const pr = {high:0, med:1, low:2};
+      if (a.active!==b.active) return a.active? -1: 1;
+      return pr[a.priority]-pr[b.priority];
+    });
+
+    for (const h of sorted){
+      const el = document.createElement("div");
+      el.className = "habit";
+      el.innerHTML = `
+        <div class="habit-left">
+          <div class="check" aria-hidden="true" data-done="${h.active}">
+            ${h.active ? checkSVG() : ""}
+          </div>
+          <div class="habit-meta">
+            <p class="habit-name">${escapeHTML(h.name)}</p>
+            <div class="habit-sub">
+              <span class="tag ${prioTagClass(h.priority)}">Prioridad: ${prioLabel(h.priority)}</span>
+              <span class="tag">Ventana: ${windowLabel(h.window)}</span>
+              <span class="tag">${h.active ? "Activo" : "Pausado"}</span>
+            </div>
+          </div>
+        </div>
+        <div class="habit-actions">
+          <button class="btn small" data-action="edit">Editar</button>
+          <button class="btn small ${h.active ? "" : "primary"}" data-action="toggle">${h.active ? "Pausar" : "Activar"}</button>
+        </div>
+      `;
+      el.querySelector('[data-action="edit"]').addEventListener("click", ()=>openHabitEditor(h.id));
+      el.querySelector('[data-action="toggle"]').addEventListener("click", async ()=>{
+        h.active = !h.active;
+        await putHabit(h);
+        state.habits = await getAllHabits();
+        renderHabits();
+        renderToday();
+        renderHabitFocusSelect();
+      });
+      habitsList.appendChild(el);
+    }
+
+    if (!state.editorHabitId){
+      $("#habitEditorHint").textContent = "Selecciona un hábito o crea uno nuevo.";
+      $("#btnDeleteHabit").disabled = true;
+    }
+  }
+
+  function openHabitEditor(id){
+    state.editorHabitId = id;
+    const h = state.habits.find(x=>x.id===id);
+    if (!h) return;
+    $("#habitEditorHint").textContent = `Editando: ${h.name}`;
+    $("#btnDeleteHabit").disabled = false;
+    $("#hName").value = h.name;
+    $("#hWindow").value = h.window;
+    $("#hPriority").value = h.priority;
+    $("#hActive").value = String(!!h.active);
+    setView("habits");
+  }
+
+  function clearHabitEditor(){
+    state.editorHabitId = null;
+    $("#habitEditorHint").textContent = "Nuevo hábito";
+    $("#btnDeleteHabit").disabled = true;
+    $("#hName").value = "";
+    $("#hWindow").value = "morning";
+    $("#hPriority").value = "med";
+    $("#hActive").value = "true";
+  }
+
+  // ---------- Rendering: Settings ----------
+  function renderSettings(){
+    const s = state.settings;
+    $("#mStart").value = s.windows.morning.start;
+    $("#mEnd").value = s.windows.morning.end;
+    $("#aStart").value = s.windows.afternoon.start;
+    $("#aEnd").value = s.windows.afternoon.end;
+    $("#eStart").value = s.windows.evening.start;
+    $("#eEnd").value = s.windows.evening.end;
+
+    $("#quietOn").value = String(!!s.quiet.on);
+    $("#quietStart").value = s.quiet.start;
+    $("#quietEnd").value = s.quiet.end;
+
+    $("#alertCooldown").value = s.alertCooldownMin;
+    $("#daySuccess").value = s.daySuccessPct;
+    $("#autoRescueAt").value = s.autoRescueAt || "18:30";
+  }
+
+  function renderRules(){
+    const rules = [
+      { title:"Ventanas → Alertas", text:"Si estás en una ventana y no completaste hábitos de esa ventana, aparece recordatorio (modal) y opcional notificación." },
+      { title:"Plan de rescate", text:"Si pasas la hora de rescate y tu día va bajo el umbral, sugiere completar 3 hábitos rápidos para salvar el día." },
+      { title:"Bonus temprano", text:"Si completas ≥ 80% antes de la tarde, sugiere un bonus pequeño (estiramiento + journaling)." },
+      { title:"Semana/Mes/Año", text:"En Tablero puedes ver semana, mes, año o rangos recientes. Selecciona actividad para ver su desempeño." },
+      { title:"Racha", text:`Un día cuenta para racha global si completas ≥ ${state.settings.daySuccessPct}% de tus hábitos activos.` }
+    ];
+    $("#rulesList").innerHTML = rules.map(r=>`
+      <div class="notice">
+        <b>${r.title}</b><br/>
+        ${r.text}
+      </div>
+    `).join("");
+  }
+
+  // ---------- Dashboard core ----------
+  function computeDashRange(){
+    const mode = periodMode.value;
+    const anchor = dashDateAnchor.value || todayISO();
+    state.dash.mode = mode;
+    state.dash.anchor = anchor;
+
+    if (mode === "week") return { start: startOfWeekISO(anchor), end: endOfWeekISO(anchor), label: `Semana ${startOfWeekISO(anchor)} → ${endOfWeekISO(anchor)}` };
+    if (mode === "month") return { start: startOfMonthISO(anchor), end: endOfMonthISO(anchor), label: `Mes ${startOfMonthISO(anchor).slice(0,7)}` };
+    if (mode === "year") return { start: startOfYearISO(anchor), end: endOfYearISO(anchor), label: `Año ${startOfYearISO(anchor).slice(0,4)}` };
+    if (mode === "last7") return { start: addDaysISO(anchor, -6), end: anchor, label: `Últimos 7 días` };
+    if (mode === "last30") return { start: addDaysISO(anchor, -29), end: anchor, label: `Últimos 30 días` };
+    return { start: addDaysISO(anchor, -364), end: anchor, label: `Últimos 365 días` };
+  }
+
+  function renderHabitFocusSelect(){
+    const opts = [];
+    opts.push(`<option value="__all__">Global</option>`);
+    for (const h of state.habits.slice().sort((a,b)=>a.name.localeCompare(b.name))){
+      opts.push(`<option value="${h.id}">${escapeHTML(h.name)}</option>`);
+    }
+    habitFocus.innerHTML = opts.join("");
+    if (!state.dash.focusHabitId) state.dash.focusHabitId = "__all__";
+    habitFocus.value = state.dash.focusHabitId;
+    buildDeleteMulti();
+  }
+
+  function buildDeleteMulti(){
+    const active = state.habits.filter(h=>h.active);
+    deleteMulti.innerHTML = active.map(h=>`
+      <label><input type="checkbox" data-del-id="${h.id}" /> ${escapeHTML(h.name)}</label>
+    `).join("");
+  }
+
+  async function refreshDashboard(){
+    renderHabitFocusSelect();
+    const { start, end, label } = computeDashRange();
+    const focusId = habitFocus.value || "__all__";
+    state.dash.focusHabitId = focusId;
+
+    $("#summaryTitle").textContent = label;
+
+    const logs = await getAllLogs();
+    const activeHabits = state.habits.filter(h=>h.active);
+    const dates = [];
+    for (let d = start; ; d = addDaysISO(d, 1)){
+      dates.push(d);
+      if (d === end) break;
+      if (dates.length > 4000) break;
+    }
+
+    // series
+    const series = [];
+    let perfectDays = 0;
+
+    // windows breakdown (done/total by window)
+    const win = {
+      morning: { done:0, total:0 },
+      afternoon:{ done:0, total:0 },
+      evening: { done:0, total:0 },
+      any:    { done:0, total:0 }
+    };
+
+    for (const day of dates){
+      const log = logs.find(l=>l.date===day) || {date:day, items:{}};
+      if (focusId === "__all__"){
+        const total = activeHabits.length || 1;
+        let done = 0;
+        for (const h of activeHabits){
+          const isDone = !!log.items?.[h.id]?.done;
+          done += isDone ? 1 : 0;
+
+          // window totals (count habits per day)
+          const w = h.window || "any";
+          if (win[w]) win[w].total += 1;
+          if (isDone && win[w]) win[w].done += 1;
+        }
+        const pct = (done/total)*100;
+        series.push({date:day, value:pct});
+        if (pct >= 95) perfectDays++;
+      } else {
+        // focus habit
+        const v = (log.items?.[focusId]?.done ? 100 : 0);
+        series.push({date:day, value:v});
+        if (v >= 95) perfectDays++;
+      }
+    }
+
+    const avg = series.reduce((a,b)=>a+b.value,0) / (series.length || 1);
+    $("#kpiCons").textContent = fmtPct(avg);
+    $("#barCons").style.width = `${clamp(avg,0,100)}%`;
+
+    // best streak within period
+    const threshold = (focusId==="__all__") ? state.settings.daySuccessPct : 95;
+    let best=0, cur=0;
+    for (const p of series){
+      if (p.value >= threshold){ cur++; best = Math.max(best,cur); }
+      else cur=0;
+    }
+    $("#kpiBestStreak").textContent = `${best}`;
+    $("#kpiPerfect").textContent = `${perfectDays}`;
+
+    // state label
+    const stateLabel = avg < 60 ? "Recuperación" : avg < 75 ? "Estable" : "Fuerte";
+    $("#kpiState").textContent = stateLabel;
+    $("#kpiStateSub").textContent = `${label} · ${focusId==="__all__" ? "Global" : (state.habits.find(h=>h.id===focusId)?.name || "Actividad")}`;
+
+    // heatmap always global last 365
+    await renderHeatmap();
+
+    // trend chart
+    const labelFocus = (focusId==="__all__") ? "Global (%)" : (state.habits.find(h=>h.id===focusId)?.name || "Actividad");
+    $("#trendTitle").textContent = `${labelFocus} · ${start} → ${end}`;
+    drawLineChart($("#trendChart"), series, 0, 100);
+
+    // habit table + bar by habit (always show by habit for period)
+    const byHabit = [];
+    for (const h of activeHabits){
+      let doneCount = 0;
+      let bestStreakH = 0, curH = 0;
+      for (const day of dates){
+        const log = logs.find(l=>l.date===day) || {items:{}};
+        const d = !!log.items?.[h.id]?.done;
+        if (d){ doneCount++; curH++; bestStreakH = Math.max(bestStreakH, curH); }
+        else curH = 0;
+      }
+      const totalDays = dates.length || 1;
+      const rate = (doneCount/totalDays)*100;
+      byHabit.push({
+        id:h.id, name:h.name, rate,
+        done: doneCount, missed: totalDays - doneCount,
+        bestStreak: bestStreakH
+      });
+    }
+    byHabit.sort((a,b)=>b.rate-a.rate);
+
+    // table
+    summaryTable.innerHTML = byHabit.map(h=>`
+      <tr>
+        <td>${escapeHTML(h.name)}</td>
+        <td><b>${fmtPct(h.rate)}</b></td>
+        <td>${h.done}</td>
+        <td>${h.missed}</td>
+        <td>${h.bestStreak}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5">No hay datos.</td></tr>`;
+
+    // bar chart (top 10 for readability)
+    drawBars($("#barByHabit"), byHabit.slice(0,10).reverse());
+
+    // donut windows (only meaningful in global)
+    const windowBreakdown = {};
+    if (focusId === "__all__"){
+      for (const k of ["morning","afternoon","evening","any"]){
+        const t = win[k].total || 0;
+        const d = win[k].done || 0;
+        windowBreakdown[k] = t ? (d/t)*100 : 0;
+      }
+      drawDonut($("#donutWindows"), [
+        {label:"Mañana", key:"morning", value: windowBreakdown.morning},
+        {label:"Tarde", key:"afternoon", value: windowBreakdown.afternoon},
+        {label:"Noche", key:"evening", value: windowBreakdown.evening},
+        {label:"Any", key:"any", value: windowBreakdown.any}
+      ]);
+      const worst = Object.entries(windowBreakdown).sort((a,b)=>a[1]-b[1])[0];
+      $("#windowsHint").textContent = worst ? `Ventana más débil: ${windowLabel(worst[0])} (${fmtPct(worst[1])}).` : "—";
+    } else {
+      drawDonut($("#donutWindows"), [
+        {label:"Completado", key:"done", value: avg},
+        {label:"Pendiente", key:"miss", value: 100-avg}
+      ], {forceTwo:true});
+      $("#windowsHint").textContent = `Vista actividad: ${labelFocus}. Completado vs pendiente.`;
+    }
+
+    const weakHabits = byHabit.filter(x=>x.rate < 60).slice(0,5);
+    $("#dashCoach").innerHTML = buildDashboardCoach({
+      consistency: avg,
+      bestStreak: best,
+      perfect: perfectDays,
+      weakHabits,
+      windowBreakdown
+    });
+
+    updateTopPill();
+  }
+
+  async function renderHeatmap(){
+    const logs = await getAllLogs();
+    const activeHabits = state.habits.filter(h=>h.active);
+
+    const end = todayISO();
+    const start = addDaysISO(end, -364);
+
+    const dates = [];
+    for (let d = start; ; d = addDaysISO(d, 1)){
+      dates.push(d);
+      if (d === end) break;
+    }
+
+    const firstDate = parseISODate(dates[0]);
+    const shift = firstDate.getDay();
+    const padded = Array(shift).fill(null).concat(dates);
+
+    heatmap.innerHTML = "";
+    const weeks = [];
+    for (let i=0;i<padded.length;i+=7) weeks.push(padded.slice(i,i+7));
+
+    for (const wk of weeks){
+      const col = document.createElement("div");
+      col.className = "week";
+      for (const day of wk){
+        const d = document.createElement("div");
+        d.className = "day";
+        if (!day){
+          d.dataset.lvl = "0";
+          d.style.opacity = "0.35";
+        } else {
+          const log = logs.find(l=>l.date===day) || {items:{}};
+          const total = activeHabits.length || 1;
+          let done=0;
+          for (const h of activeHabits) done += (log.items?.[h.id]?.done ? 1 : 0);
+          const pct = (done/total)*100;
+          const lvl = pct<=0 ? 0 : pct<20 ? 1 : pct<40 ? 2 : pct<60 ? 3 : pct<80 ? 4 : 5;
+          d.dataset.lvl = String(lvl);
+
+          d.addEventListener("mouseenter", (ev)=>showTooltip(ev, `${day}<br/><span class="muted">${fmtPct(pct)} (${done}/${total})</span>`));
+          d.addEventListener("mousemove", (ev)=>moveTooltip(ev));
+          d.addEventListener("mouseleave", hideTooltip);
+          d.addEventListener("click", async ()=>{
+            state.date = day;
+            $("#datePicker").value = day;
+            await loadLogForDate(day);
+            renderToday();
+            setView("today");
+          });
+        }
+        col.appendChild(d);
+      }
+      heatmap.appendChild(col);
+    }
+  }
+
+  // ---------- Charts (no libs) ----------
+  function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function drawLineChart(canvas, series, minY=0, maxY=100){
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+
+    const padL = 46, padR = 16, padT = 16, padB = 30;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    // grid
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = cssVar("--line");
+
+    for (let i=0;i<=4;i++){
+      const y = padT + (plotH*(i/4));
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL+plotW, y);
+      ctx.stroke();
+    }
+
+    // labels
+    ctx.fillStyle = cssVar("--muted");
+    ctx.font = "12px ui-sans-serif, system-ui, -apple-system";
+    for (let i=0;i<=4;i++){
+      const v = maxY - ( (maxY-minY)*(i/4) );
+      const y = padT + (plotH*(i/4));
+      ctx.fillText(`${Math.round(v)}%`, 8, y+4);
+    }
+
+    if (!series.length) return;
+
+    const toX = (i) => padL + (plotW*(i/(series.length-1 || 1)));
+    const toY = (val) => {
+      const t = (val - minY) / (maxY-minY || 1);
+      return padT + (plotH*(1 - t));
+    };
+
+    // line
+    ctx.strokeStyle = cssVar("--brand");
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i=0;i<series.length;i++){
+      const x = toX(i);
+      const y = toY(series[i].value);
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    // fill under
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = cssVar("--brand");
+    ctx.lineTo(padL+plotW, padT+plotH);
+    ctx.lineTo(padL, padT+plotH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // points
+    ctx.fillStyle = cssVar("--ok");
+    const step = Math.max(1, Math.floor(series.length/18));
+    for (let i=0;i<series.length;i+=step){
+      const x = toX(i);
+      const y = toY(series[i].value);
+      ctx.beginPath();
+      ctx.arc(x,y,3.3,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // x labels: start/mid/end
+    const start = series[0].date;
+    const mid = series[Math.floor(series.length/2)].date;
+    const end = series[series.length-1].date;
+    ctx.fillStyle = cssVar("--muted");
+    ctx.fillText(start, padL, h-10);
+    ctx.fillText(mid, padL + plotW/2 - 28, h-10);
+    ctx.fillText(end, padL + plotW - 80, h-10);
+  }
+
+  function drawBars(canvas, items){
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+
+    const padL=140, padR=20, padT=16, padB=24;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    // grid
+    ctx.strokeStyle = cssVar("--line");
+    ctx.lineWidth = 1;
+    for (let i=0;i<=4;i++){
+      const x = padL + plotW*(i/4);
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT+plotH);
+      ctx.stroke();
+      ctx.fillStyle = cssVar("--muted");
+      ctx.font = "12px ui-sans-serif, system-ui";
+      ctx.fillText(`${Math.round(i*25)}%`, x-10, h-8);
+    }
+
+    if (!items.length) return;
+
+    const rowH = plotH / items.length;
+    for (let i=0;i<items.length;i++){
+      const it = items[i];
+      const y = padT + i*rowH + rowH*0.18;
+      const bh = rowH*0.64;
+
+      // label
+      ctx.fillStyle = cssVar("--muted");
+      ctx.font = "12px ui-sans-serif, system-ui";
+      const name = it.name.length>22 ? it.name.slice(0,22)+"…" : it.name;
+      ctx.fillText(name, 10, y+bh*0.72);
+
+      // bar bg
+      ctx.fillStyle = "rgba(0,0,0,0)";
+      ctx.strokeStyle = cssVar("--line");
+      ctx.strokeRect(padL, y, plotW, bh);
+
+      // bar fill
+      const bw = plotW * (clamp(it.rate,0,100)/100);
+      ctx.fillStyle = cssVar("--brand");
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(padL, y, bw, bh);
+      ctx.globalAlpha = 1;
+
+      // overlay highlight for high values
+      ctx.fillStyle = cssVar("--ok");
+      ctx.globalAlpha = 0.30;
+      ctx.fillRect(padL, y, bw, bh*0.35);
+      ctx.globalAlpha = 1;
+
+      // value text
+      ctx.fillStyle = cssVar("--text");
+      ctx.font = "12px ui-sans-serif, system-ui";
+      ctx.fillText(fmtPct(it.rate), padL + Math.min(bw+8, plotW-40), y+bh*0.72);
+    }
+  }
+
+  function drawDonut(canvas, parts, opts={}){
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+
+    const cx = w*0.28, cy = h*0.52;
+    const r = Math.min(w,h)*0.26;
+    const thick = r*0.45;
+
+    const total = parts.reduce((a,b)=>a+Math.max(0,b.value),0) || 1;
+
+    const colors = [
+      cssVar("--brand"),
+      cssVar("--ok"),
+      cssVar("--warn"),
+      cssVar("--bad")
+    ];
+
+    let ang = -Math.PI/2;
+    for (let i=0;i<parts.length;i++){
+      const v = Math.max(0, parts[i].value);
+      const a = (v/total) * Math.PI*2;
+
+      ctx.beginPath();
+      ctx.strokeStyle = colors[i % colors.length];
+      ctx.lineWidth = thick;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.55;
+      ctx.arc(cx, cy, r, ang, ang+a);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ang += a;
+    }
+
+    // inner hole
+    ctx.beginPath();
+    ctx.fillStyle = cssVar("--panel2");
+    ctx.arc(cx, cy, r - thick*0.62, 0, Math.PI*2);
+    ctx.fill();
+
+    // center text
+    const main = parts.length===2 && opts.forceTwo ? `${Math.round(parts[0].value)}%` : `${Math.round(parts.reduce((a,b)=>a+b.value,0)/parts.length)}%`;
+    ctx.fillStyle = cssVar("--text");
+    ctx.font = "700 24px ui-sans-serif, system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(main, cx, cy+8);
+    ctx.font = "12px ui-sans-serif, system-ui";
+    ctx.fillStyle = cssVar("--muted");
+    ctx.fillText("promedio", cx, cy+26);
+    ctx.textAlign = "left";
+
+    // legend right
+    const lx = w*0.56, ly = h*0.22;
+    ctx.font = "12px ui-sans-serif, system-ui";
+    for (let i=0;i<parts.length;i++){
+      const p = parts[i];
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(lx, ly + i*26, 12, 12);
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = cssVar("--muted");
+      ctx.fillText(`${p.label}: ${fmtPct(p.value)}`, lx+18, ly + i*26 + 11);
+    }
+  }
+
+  // ---------- Tooltip ----------
+  function showTooltip(ev, html){
+    tooltip.innerHTML = html;
+    tooltip.classList.add("show");
+    moveTooltip(ev);
+  }
+  function moveTooltip(ev){
+    tooltip.style.left = (ev.clientX + 12) + "px";
+    tooltip.style.top = (ev.clientY + 12) + "px";
+  }
+  function hideTooltip(){
+    tooltip.classList.remove("show");
+  }
+
+  // ---------- Streak computation ----------
+  async function computeGlobalStreak(){
+    const logs = await getAllLogs();
+    const active = state.habits.filter(h=>h.active);
+    const threshold = state.settings.daySuccessPct;
+
+    let streak = 0;
+    for (let d = todayISO(); ; d = addDaysISO(d, -1)){
+      const log = logs.find(l=>l.date===d);
+      const total = active.length || 1;
+      let done = 0;
+      if (log){
+        for (const h of active) done += (log.items?.[h.id]?.done ? 1 : 0);
+      }
+      const pct = (done/total)*100;
+      if (pct >= threshold) streak++;
+      else break;
+      if (streak>1000) break;
+    }
+    return streak;
+  }
+
+  // ---------- Reminders ----------
+  function inQuietMode(){
+    const q = state.settings.quiet;
+    if (!q.on) return false;
+    return inTimeRange(nowHM(), q.start, q.end);
+  }
+
+  function shouldAlertNow(){
+    if (inQuietMode()) return false;
+    const w = currentWindowName();
+    return w !== "off";
+  }
+
+  function cooldownPassed(){
+    const ms = state.settings.alertCooldownMin * 60 * 1000;
+    return (Date.now() - state.lastAlertAt) >= ms;
+  }
+
+  async function tickReminders(){
+    if (todayISO() !== state.date) return;
+    if (!shouldAlertNow()) return;
+    if (!cooldownPassed()) return;
+
+    const w = currentWindowName();
+    const pending = getPendingForCurrentWindow();
+    if (pending.length === 0) return;
+
+    state.lastAlertAt = Date.now();
+
+    if (state.settings.notificationsEnabled && "Notification" in window && Notification.permission === "granted"){
+      try{
+        new Notification("LifeOS — Recordatorio", {
+          body: `Pendientes en ${windowLabel(w)}: ${pending.slice(0,3).map(x=>x.name).join(", ")}${pending.length>3 ? "…" : ""}`
+        });
+      }catch(_){}
+    }
+
+    openModal({
+      title: `Recordatorio — ${windowLabel(w)}`,
+      sub: `${windowHint(w)} · Completa lo pendiente para no dejarlo al final`,
+      content: `
+        <p>Hábitos pendientes en esta ventana:</p>
+        <div class="list">
+          ${pending.map(h=>`
+            <div class="habit" style="margin:0">
+              <div class="habit-left">
+                <div class="check" data-done="false"></div>
+                <div class="habit-meta">
+                  <p class="habit-name">${escapeHTML(h.name)}</p>
+                  <div class="habit-sub">
+                    <span class="tag ${prioTagClass(h.priority)}">Prioridad: ${prioLabel(h.priority)}</span>
+                    <span class="tag">Ventana: ${windowLabel(h.window)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="habit-actions">
+                <button class="btn small primary" data-complete="${h.id}">Completar</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="height:10px"></div>
+        <div class="notice">Tip: si haces solo 1 cosa ahora, haz una de <b>Alta</b> prioridad.</div>
+      `,
+      actions: [
+        { label:"Cerrar", kind:"ghost", onClick: closeModal },
+        { label:"Plan de rescate", kind:"", onClick: ()=>{ closeModal(); openRescuePlan(); } }
+      ]
+    });
+
+    $$("[data-complete]", modalContent).forEach(btn=>{
+      btn.addEventListener("click", async ()=>{
+        const id = btn.getAttribute("data-complete");
+        await setDone(id, true);
+        btn.textContent = "Listo ✓";
+        btn.disabled = true;
+      });
+    });
+
+    renderToday();
+  }
+
+  async function tickAutoRescue(){
+    if (todayISO() !== state.date) return;
+    if (inQuietMode()) return;
+
+    const hm = nowHM();
+    if (hmToMin(hm) < hmToMin(state.settings.autoRescueAt)) return;
+
+    const { pct } = dayStats(state.date, state.habits, state.log);
+    if (pct >= state.settings.daySuccessPct) return;
+
+    if (!cooldownPassed()) return;
+    state.lastAlertAt = Date.now();
+    openRescuePlan();
+  }
+
+  function openRescuePlan(){
+    const pendingAll = state.activeHabits.filter(h=>!getDoneForHabit(h.id));
+    const high = pendingAll.filter(h=>h.priority==="high");
+    const med = pendingAll.filter(h=>h.priority==="med");
+    const any = pendingAll.filter(h=>h.window==="any" && h.priority!=="high");
+
+    const picks = [];
+    if (high[0]) picks.push(high[0]);
+    if (med[0]) picks.push(med[0]);
+    if (!picks.length && pendingAll[0]) picks.push(pendingAll[0]);
+    for (const h of (any.concat(med).concat(pendingAll))){
+      if (picks.length>=3) break;
+      if (!picks.find(x=>x.id===h.id)) picks.push(h);
+    }
+
+    openModal({
+      title: "🧯 Plan de rescate",
+      sub: "15–25 min · Salva el día con 3 acciones pequeñas",
+      content: `
+        <p>Completa estos 3 hábitos (mínimo viable):</p>
+        <div class="list">
+          ${picks.map(h=>`
+            <div class="habit" style="margin:0">
+              <div class="habit-left">
+                <div class="check" data-done="${getDoneForHabit(h.id)}">${getDoneForHabit(h.id)?checkSVG():""}</div>
+                <div class="habit-meta">
+                  <p class="habit-name">${escapeHTML(h.name)}</p>
+                  <div class="habit-sub">
+                    <span class="tag ${prioTagClass(h.priority)}">Prioridad: ${prioLabel(h.priority)}</span>
+                    <span class="tag">Ventana: ${windowLabel(h.window)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="habit-actions">
+                <button class="btn small primary" data-complete="${h.id}">Completar</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="height:10px"></div>
+        <div class="notice"><b>Regla:</b> Si no puedes hacerlo perfecto, hazlo <i>pequeño</i>, pero hazlo.</div>
+      `,
+      actions: [{ label:"Cerrar", kind:"ghost", onClick: closeModal }]
+    });
+
+    $$("[data-complete]", modalContent).forEach(btn=>{
+      btn.addEventListener("click", async ()=>{
+        const id = btn.getAttribute("data-complete");
+        await setDone(id, true);
+        btn.textContent = "Listo ✓";
+        btn.disabled = true;
+      });
+    });
+  }
+
+  // ---------- Modal utilities ----------
+  function openModal({title, sub, content, actions}){
+    modalTitle.textContent = title || "—";
+    modalSub.textContent = sub || "";
+    modalContent.innerHTML = content || "";
+    modalActions.innerHTML = "";
+
+    (actions || []).forEach(a=>{
+      const b = document.createElement("button");
+      b.className = "btn" + (a.kind==="primary" ? " primary" : a.kind==="ghost" ? " ghost" : "");
+      b.textContent = a.label;
+      b.addEventListener("click", a.onClick);
+      modalActions.appendChild(b);
+    });
+
+    modalBackdrop.classList.add("show");
+    modalBackdrop.setAttribute("aria-hidden","false");
+    $("#btnCloseModal").focus();
+  }
+  function closeModal(){
+    modalBackdrop.classList.remove("show");
+    modalBackdrop.setAttribute("aria-hidden","true");
+  }
+
+  // ---------- Metrics module ----------
+  function bmiFrom(weightKg, heightCm){
+    if (!weightKg || !heightCm) return null;
+    const m = heightCm / 100;
+    return weightKg / (m*m);
+  }
+  function bmiClass(bmi){
+    if (bmi == null) return "—";
+    if (bmi < 18.5) return "Bajo peso";
+    if (bmi < 25) return "Normal";
+    if (bmi < 30) return "Sobrepeso";
+    return "Obesidad";
+  }
+  function latestMetric(){
+    if (!state.metrics.length) return null;
+    return state.metrics[state.metrics.length - 1];
+  }
+
+  function renderMetrics(){
+    // profile fields
+    $("#mHeightCm").value = state.profile.heightCm ?? "";
+    $("#mStartWeightKg").value = state.profile.startWeightKg ?? "";
+    $("#mGoalWeightKg").value = state.profile.goalWeightKg ?? "";
+
+    // defaults for month entry
+    $("#mmMonth").value = monthNow();
+
+    // KPI calc
+    const last = latestMetric();
+    const height = Number(state.profile.heightCm || 0) || null;
+    const startW = Number(state.profile.startWeightKg || 0) || null;
+    const goalW = Number(state.profile.goalWeightKg || 0) || null;
+    const wNow = last?.weightKg ?? startW;
+
+    const bmi = bmiFrom(wNow, height);
+    $("#kpiBMI").textContent = bmi ? bmi.toFixed(1) : "—";
+    $("#kpiBMIClass").textContent = bmi ? bmiClass(bmi) : "Configura altura/peso";
+
+    $("#kpiWNow").textContent = wNow ? `${wNow.toFixed(1)} kg` : "—";
+    if (startW && wNow) {
+      const delta = wNow - startW;
+      $("#kpiWDelta").textContent = `Δ desde inicio: ${delta>=0?"+":""}${delta.toFixed(1)} kg`;
+    } else {
+      $("#kpiWDelta").textContent = "Δ desde inicio: —";
+    }
+
+    $("#kpiWGoal").textContent = goalW ? `${goalW.toFixed(1)} kg` : "—";
+    if (goalW && wNow){
+      const to = goalW - wNow;
+      $("#kpiWToGoal").textContent = `Te faltan: ${to>=0?"+":""}${to.toFixed(1)} kg`;
+    } else {
+      $("#kpiWToGoal").textContent = "Te faltan: —";
+    }
+
+    $("#kpiLastMetric").textContent = last ? last.month : "—";
+
+    // table
+    const rows = state.metrics.slice().sort((a,b)=>b.month.localeCompare(a.month));
+    metricsTable.innerHTML = rows.map(m=>{
+      const bmiM = bmiFrom(m.weightKg, height);
+      return `
+        <tr>
+          <td>${m.month}</td>
+          <td>${m.weightKg!=null ? m.weightKg.toFixed(1) : ""}</td>
+          <td>${bmiM!=null ? bmiM.toFixed(1) : ""}</td>
+          <td>${m.waistCm!=null ? m.waistCm.toFixed(1) : ""}</td>
+          <td>${m.bodyFatPct!=null ? m.bodyFatPct.toFixed(1) : ""}</td>
+          <td>${m.restHr!=null ? m.restHr : ""}</td>
+          <td>${m.sleepAvgH!=null ? m.sleepAvgH.toFixed(1) : ""}</td>
+          <td>
+            <button class="btn small" data-edit-m="${m.month}">Editar</button>
+            <button class="btn small danger" data-del-m="${m.month}">Borrar</button>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="8">No hay registros aún. Guarda tu primer mes.</td></tr>`;
+
+    // bind actions
+    $$("[data-del-m]").forEach(b=>{
+      b.addEventListener("click", async ()=>{
+        const month = b.getAttribute("data-del-m");
+        openModal({
+          title:"Borrar métrica mensual",
+          sub:`Mes ${month}`,
+          content:`<p>¿Confirmas borrar este registro mensual?</p>`,
+          actions:[
+            {label:"Cancelar", kind:"ghost", onClick: closeModal},
+            {label:"Borrar", kind:"primary", onClick: async ()=>{
+              closeModal();
+              await deleteMetric(month);
+              state.metrics = (await getAllMetrics()).sort((a,b)=>a.month.localeCompare(b.month));
+              renderMetrics();
+            }}
+          ]
+        });
+      });
+    });
+    $$("[data-edit-m]").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        const month = b.getAttribute("data-edit-m");
+        const m = state.metrics.find(x=>x.month===month);
+        if (!m) return;
+        $("#mmMonth").value = m.month;
+        $("#mmWeight").value = m.weightKg ?? "";
+        $("#mmWaist").value = m.waistCm ?? "";
+        $("#mmBodyFat").value = m.bodyFatPct ?? "";
+        $("#mmRestHR").value = m.restHr ?? "";
+        $("#mmSleepAvg").value = m.sleepAvgH ?? "";
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+    });
+
+    // chart
+    refreshMetricsChart();
+
+    // coach
+    const coach = buildMetricsCoach();
+    $("#metricsCoach").innerHTML = coach;
+  }
+
+  function buildMetricsCoach(){
+    const height = Number(state.profile.heightCm || 0) || null;
+    const goalW = Number(state.profile.goalWeightKg || 0) || null;
+    const startW = Number(state.profile.startWeightKg || 0) || null;
+    const last = latestMetric();
+
+    if (!height || (!startW && !last)){
+      return `Configura tu <b>altura</b> y tu <b>peso inicial</b>. Luego registra tu primer mes para ver evolución e IMC.`;
+    }
+
+    const wNow = last?.weightKg ?? startW;
+    const bmi = bmiFrom(wNow, height);
+    const cls = bmiClass(bmi);
+
+    const tips = [];
+    tips.push(`<b>Estado actual:</b> IMC ${bmi ? bmi.toFixed(1) : "—"} (${cls}).`);
+
+    if (goalW && wNow){
+      const to = goalW - wNow;
+      if (Math.abs(to) < 0.5) tips.push(`<b>Meta:</b> estás prácticamente en tu objetivo. Mantén consistencia.`);
+      else tips.push(`<b>Meta:</b> te faltan ${to>=0?"+":""}${to.toFixed(1)} kg para llegar a ${goalW.toFixed(1)} kg.`);
+    } else {
+      tips.push(`<b>Meta:</b> define tu peso meta para medir el progreso.`);
+    }
+
+    if (state.metrics.length >= 2){
+      const a = state.metrics[state.metrics.length-2];
+      const b = state.metrics[state.metrics.length-1];
+      if (a.weightKg!=null && b.weightKg!=null){
+        const d = b.weightKg - a.weightKg;
+        tips.push(`<b>Último mes:</b> ${d>=0?"+":""}${d.toFixed(1)} kg vs mes anterior.`);
+      }
+    } else {
+      tips.push(`<b>Siguiente paso:</b> registra el próximo mes para ver tendencia real.`);
+    }
+
+    return tips.join("<div style='height:10px'></div>");
+  }
+
+  function refreshMetricsChart(){
+    const mode = metricChartMode.value;
+    const height = Number(state.profile.heightCm || 0) || null;
+
+    const series = state.metrics.slice().sort((a,b)=>a.month.localeCompare(b.month)).map(m=>{
+      let v = null;
+      if (mode==="weight") v = m.weightKg;
+      if (mode==="waist") v = m.waistCm;
+      if (mode==="bodyfat") v = m.bodyFatPct;
+      if (mode==="resthr") v = m.restHr;
+      if (mode==="sleep") v = m.sleepAvgH;
+      if (mode==="bmi") v = (m.weightKg!=null && height) ? bmiFrom(m.weightKg, height) : null;
+      return {date: m.month, value: v==null ? 0 : Number(v)};
+    });
+
+    // dynamic y range
+    const vals = series.map(x=>x.value).filter(v=>!Number.isNaN(v));
+    let minY = 0, maxY = 100;
+    if (vals.length){
+      const mn = Math.min(...vals);
+      const mx = Math.max(...vals);
+      const pad = (mx-mn)*0.15 || 1;
+      minY = Math.max(0, mn - pad);
+      maxY = mx + pad;
+      if (mode==="bmi"){ minY = Math.max(10, minY); maxY = Math.max(35, maxY); }
+      if (mode==="weight"){ minY = Math.max(0, minY); }
+    }
+
+    drawLineChart(metricsChart, series, minY, maxY);
+  }
+
+  // ---------- Delete selected logs in dashboard range ----------
+  async function deleteSelectedLogsInRange(){
+    const { start, end, label } = computeDashRange();
+    const ids = $$("[data-del-id]").filter(x=>x.checked).map(x=>x.getAttribute("data-del-id"));
+    if (!ids.length){
+      openModal({ title:"Nada seleccionado", sub:"Selecciona al menos 1 actividad", content:`<p>Marca actividades en la lista y vuelve a intentar.</p>`,
+        actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+      return;
+    }
+
+    openModal({
+      title:"Borrar registros",
+      sub:`${label} · ${ids.length} actividad(es)`,
+      content:`<p>Esto borrará el historial (checks) de las actividades seleccionadas en el periodo.</p><p><b>No</b> elimina el hábito.</p>`,
+      actions:[
+        {label:"Cancelar", kind:"ghost", onClick: closeModal},
+        {label:"Sí, borrar", kind:"primary", onClick: async ()=>{
+          closeModal();
+          const logs = await getAllLogs();
+          const dates = [];
+          for (let d = start; ; d = addDaysISO(d, 1)){
+            dates.push(d);
+            if (d === end) break;
+            if (dates.length > 4000) break;
+          }
+
+          for (const day of dates){
+            let log = logs.find(l=>l.date===day);
+            if (!log) continue;
+            let changed = false;
+            for (const id of ids){
+              if (log.items && log.items[id]){
+                delete log.items[id];
+                changed = true;
+              }
+            }
+            if (changed) await putLog(log);
+          }
+
+          // refresh current day state if within range
+          await loadLogForDate(state.date);
+          renderToday();
+          await refreshDashboard();
+
+          $("#dataStatus").textContent = "Registros borrados (historial) en el periodo seleccionado.";
+        }}
+      ]
+    });
+  }
+
+  // ---------- Export/Import/Reset ----------
+  async function exportJSON(){
+    const settings = state.settings;
+    const profile = state.profile;
+    const habits = await getAllHabits();
+    const logs = await getAllLogs();
+    const metrics = await getAllMetrics();
+    const payload = { version:2, exportedAt: new Date().toISOString(), settings, profile, habits, logs, metrics };
+
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `lifeos_export_${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+
+    $("#dataStatus").textContent = "Exportado JSON. Revisa tu carpeta de descargas.";
+  }
+
+  async function exportExcel(){
+    const habits = await getAllHabits();
+    const logs = await getAllLogs();
+    const metrics = await getAllMetrics();
+    const settings = state.settings;
+    const profile = state.profile;
+
+    // Build tabular data
+    const habitsRows = [
+      ["ID","Nombre","Ventana","Prioridad","Activo"]
+    ].concat(habits.map(h=>[h.id, h.name, h.window, h.priority, h.active ? "1":"0"]));
+
+    const logsRows = [["Fecha","HabitID","Hábito","Done","Timestamp","Top1","Top2","Top3","Nota"]];
+    // flatten logs
+    const habitById = new Map(habits.map(h=>[h.id, h.name]));
+    const sortedLogs = logs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+    for (const l of sortedLogs){
+      const items = l.items || {};
+      const keys = Object.keys(items);
+      if (keys.length === 0){
+        logsRows.push([l.date,"","","","","", l.top3?.top1||"", l.top3?.top2||"", l.top3?.top3||"", l.note||""]);
+      } else {
+        for (const hid of keys){
+          const it = items[hid] || {};
+          logsRows.push([l.date, hid, habitById.get(hid) || "", it.done ? "1":"0", it.ts ? new Date(it.ts).toISOString() : "", l.top3?.top1||"", l.top3?.top2||"", l.top3?.top3||"", l.note||""]);
+        }
+      }
+    }
+
+    const metricsRows = [["Mes","PesoKg","AlturaCm","IMC","CinturaCm","GrasaPct","FCReposo","SueñoH","MetaKg"]];
+    const height = profile.heightCm ?? "";
+    for (const m of metrics.slice().sort((a,b)=>a.month.localeCompare(b.month))){
+      const bmi = (m.weightKg!=null && profile.heightCm) ? (m.weightKg/((profile.heightCm/100)**2)) : "";
+      metricsRows.push([
+        m.month,
+        m.weightKg ?? "",
+        height,
+        bmi ? Number(bmi).toFixed(1) : "",
+        m.waistCm ?? "",
+        m.bodyFatPct ?? "",
+        m.restHr ?? "",
+        m.sleepAvgH ?? "",
+        profile.goalWeightKg ?? ""
+      ]);
+    }
+
+    const metaRows = [
+      ["Clave","Valor"],
+      ["exportedAt", new Date().toISOString()],
+      ["storageMode", storageMode],
+      ["theme", settings.theme],
+      ["daySuccessPct", settings.daySuccessPct],
+      ["windows.morning", `${settings.windows.morning.start}-${settings.windows.morning.end}`],
+      ["windows.afternoon", `${settings.windows.afternoon.start}-${settings.windows.afternoon.end}`],
+      ["windows.evening", `${settings.windows.evening.start}-${settings.windows.evening.end}`],
+      ["quiet", `${settings.quiet.on ? "on":"off"} ${settings.quiet.start}-${settings.quiet.end}`],
+      ["heightCm", profile.heightCm ?? ""],
+      ["startWeightKg", profile.startWeightKg ?? ""],
+      ["goalWeightKg", profile.goalWeightKg ?? ""]
+    ];
+
+    // Excel XML 2003 (SpreadsheetML) – abre en Excel como .xls
+    const workbook = buildSpreadsheetML([
+      { name:"Habitos", rows: habitsRows },
+      { name:"Registros", rows: logsRows },
+      { name:"Metricas", rows: metricsRows },
+      { name:"Config", rows: metaRows }
+    ]);
+
+    const blob = new Blob([workbook], {type:"application/vnd.ms-excel"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `LifeOS_${todayISO()}.xls`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+
+    $("#dataStatus").textContent = "Exportado a Excel (.xls compatible).";
+  }
+
+  function buildSpreadsheetML(sheets){
+    // Minimal SpreadsheetML 2003
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const xmlHeader = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+  <Styles>
+    <Style ss:ID="sHeader">
+      <Font ss:Bold="1"/>
+      <Interior ss:Color="#D9E8FF" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#A0A0A0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sCell">
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E0E0E0"/>
+      </Borders>
+    </Style>
+  </Styles>
+`;
+    const xmlFooter = `</Workbook>`;
+    const sheetXml = sheets.map(sh=>{
+      const rowsXml = sh.rows.map((row,ri)=>{
+        const cells = row.map((c,ci)=>{
+          const style = (ri===0) ? ` ss:StyleID="sHeader"` : ` ss:StyleID="sCell"`;
+          const val = esc(c);
+          // detect number
+          const isNum = typeof c === "number" || (typeof c === "string" && c.trim()!=="" && !isNaN(Number(c)) && !/^\d{4}-\d{2}-\d{2}/.test(c));
+          const type = isNum ? "Number" : "String";
+          return `<Cell${style}><Data ss:Type="${type}">${val}</Data></Cell>`;
+        }).join("");
+        return `<Row>${cells}</Row>`;
+      }).join("\n");
+      return `<Worksheet ss:Name="${esc(sh.name).slice(0,31)}"><Table>${rowsXml}</Table></Worksheet>`;
+    }).join("\n");
+    return xmlHeader + sheetXml + xmlFooter;
+  }
+
+  async function importJSON(file){
+    const text = await file.text();
+    let payload;
+    try{ payload = JSON.parse(text); }catch(_){
+      $("#dataStatus").textContent = "Archivo inválido (no es JSON).";
+      return;
+    }
+    if (!payload || !payload.habits || !payload.logs){
+      $("#dataStatus").textContent = "JSON sin estructura LifeOS (faltan habits/logs).";
+      return;
+    }
+
+    if (payload.settings){
+      state.settings = {...DEFAULT_SETTINGS, ...payload.settings};
+      await kvSet("settings", state.settings);
+      applyTheme(state.settings.theme);
+    }
+
+    if (payload.profile){
+      state.profile = {...DEFAULT_PROFILE, ...payload.profile};
+      await kvSet("profile", state.profile);
+    }
+
+    // habits (replace)
+    if (storageMode==="localstorage"){
+      localStorage.setItem("lifeos_habits", JSON.stringify(payload.habits));
+    } else {
+      const tx = db.transaction("habits","readwrite");
+      await new Promise((resolve,reject)=>{
+        const store = tx.objectStore("habits");
+        const clr = store.clear();
+        clr.onsuccess=()=>resolve(true);
+        clr.onerror=()=>reject(clr.error);
+      });
+      for (const h of payload.habits) await putHabit(h);
+    }
+
+    // logs
+    const existing = await getAllLogs();
+    const merged = new Map(existing.map(x=>[x.date,x]));
+    for (const l of payload.logs) merged.set(l.date, l);
+
+    if (storageMode==="localstorage"){
+      localStorage.setItem("lifeos_logs", JSON.stringify(Array.from(merged.values())));
+    } else {
+      const tx = db.transaction("logs","readwrite");
+      await new Promise((resolve,reject)=>{
+        const store = tx.objectStore("logs");
+        const clr = store.clear();
+        clr.onsuccess=()=>resolve(true);
+        clr.onerror=()=>reject(clr.error);
+      });
+      for (const l of merged.values()) await putLog(l);
+    }
+
+    // metrics
+    if (payload.metrics){
+      if (storageMode==="localstorage"){
+        localStorage.setItem("lifeos_metrics", JSON.stringify(payload.metrics));
+      } else {
+        const tx = db.transaction("metrics","readwrite");
+        await new Promise((resolve,reject)=>{
+          const store = tx.objectStore("metrics");
+          const clr = store.clear();
+          clr.onsuccess=()=>resolve(true);
+          clr.onerror=()=>reject(clr.error);
+        });
+        for (const m of payload.metrics) await putMetric(m);
+      }
+    }
+
+    // refresh memory
+    state.habits = await getAllHabits();
+    recomputeActiveHabits();
+    state.metrics = (await getAllMetrics()).sort((a,b)=>a.month.localeCompare(b.month));
+    await loadLogForDate(state.date);
+
+    renderToday();
+    renderHabits();
+    renderSettings();
+    renderRules();
+    renderMetrics();
+    renderHabitFocusSelect();
+    await refreshDashboard();
+
+    $("#dataStatus").textContent = "Importación lista. Datos restaurados/actualizados.";
+  }
+
+  async function hardReset(){
+    const confirm1 = prompt('Escribe "BORRAR" para eliminar TODO.');
+    if (confirm1 !== "BORRAR") return;
+
+    if (storageMode==="localstorage"){
+      localStorage.removeItem("lifeos_habits");
+      localStorage.removeItem("lifeos_logs");
+      localStorage.removeItem("lifeos_metrics");
+      Object.keys(localStorage).filter(k=>k.startsWith("lifeos_meta_")).forEach(k=>localStorage.removeItem(k));
+    } else {
+      await new Promise((resolve)=>{
+        const req = indexedDB.deleteDatabase(DB_NAME);
+        req.onsuccess=()=>resolve(true);
+        req.onerror=()=>resolve(true);
+        req.onblocked=()=>resolve(true);
+      });
+    }
+    location.reload();
+  }
+
+  // ---------- Bind events ----------
+  function bindEvents(){
+    // tabs
+    $$(".tab").forEach(t=>t.addEventListener("click", ()=>setView(t.dataset.view)));
+
+    // date navigation
+    $("#btnPrevDay").addEventListener("click", async ()=>{
+      state.date = addDaysISO(state.date, -1);
+      datePicker.value = state.date;
+      await loadLogForDate(state.date);
+      renderToday();
+      updateTopPill();
+    });
+    $("#btnNextDay").addEventListener("click", async ()=>{
+      state.date = addDaysISO(state.date, +1);
+      datePicker.value = state.date;
+      await loadLogForDate(state.date);
+      renderToday();
+      updateTopPill();
+    });
+    datePicker.addEventListener("change", async ()=>{
+      state.date = datePicker.value || todayISO();
+      await loadLogForDate(state.date);
+      renderToday();
+      updateTopPill();
+    });
+
+    // mark all pending
+    $("#btnMarkAll").addEventListener("click", async ()=>{
+      const pending = state.activeHabits.filter(h=>!getDoneForHabit(h.id));
+      if (!pending.length) return;
+      openModal({
+        title:"Completar pendientes",
+        sub:`Marcarás ${pending.length} como completados en ${state.date}`,
+        content:`<p>¿Seguro? Esto marca todos los hábitos activos como completados en el día seleccionado.</p>`,
+        actions:[
+          { label:"Cancelar", kind:"ghost", onClick: closeModal },
+          { label:"Sí, completar", kind:"primary", onClick: async ()=>{
+            closeModal();
+            for (const h of pending) await setDone(h.id, true);
+            renderToday();
+          }}
+        ]
+      });
+    });
+
+    // suggestions modal
+    $("#btnSuggestions").addEventListener("click", async ()=>{
+      const pendingAll = state.activeHabits.filter(h=>!getDoneForHabit(h.id));
+      const high = pendingAll.filter(h=>h.priority==="high");
+      const w = currentWindowName();
+      const content = `
+        <p>En base a tu estado actual:</p>
+        <div class="notice">
+          <b>Ventana actual:</b> ${windowLabel(w)}<br/>
+          <b>Pendientes:</b> ${pendingAll.length}<br/>
+          <b>Alta prioridad pendientes:</b> ${high.length}
+        </div>
+        <div style="height:10px"></div>
+        ${buildTodayCoach().html}
+      `;
+      openModal({
+        title:"✨ Sugerencias",
+        sub:"Acciones concretas para avanzar hoy",
+        content,
+        actions:[{label:"Cerrar", kind:"ghost", onClick: closeModal}]
+      });
+    });
+
+    $("#btnRescuePlan").addEventListener("click", ()=>openRescuePlan());
+
+    // top3 save
+    $("#btnSaveTop").addEventListener("click", async ()=>{
+      if (!state.log.top3) state.log.top3 = {top1:"",top2:"",top3:""};
+      state.log.top3.top1 = $("#top1").value.trim();
+      state.log.top3.top2 = $("#top2").value.trim();
+      state.log.top3.top3 = $("#top3").value.trim();
+      await putLog(state.log);
+      state.lastAutosaveTs = Date.now();
+      renderToday();
+    });
+
+    // note save/clear
+    $("#btnSaveNote").addEventListener("click", async ()=>{
+      state.log.note = $("#quickNote").value.trim();
+      await putLog(state.log);
+      state.lastAutosaveTs = Date.now();
+      renderToday();
+    });
+    $("#btnClearNote").addEventListener("click", async ()=>{
+      $("#quickNote").value = "";
+      state.log.note = "";
+      await putLog(state.log);
+      state.lastAutosaveTs = Date.now();
+      renderToday();
+    });
+
+    // habit editor actions
+    $("#btnNewHabit").addEventListener("click", ()=>{
+      clearHabitEditor();
+      $("#habitEditorHint").textContent = "Nuevo hábito";
+      $("#btnDeleteHabit").disabled = true;
+      setView("habits");
+      $("#hName").focus();
+    });
+
+    $("#btnCancelHabit").addEventListener("click", ()=>clearHabitEditor());
+
+    $("#btnSaveHabit").addEventListener("click", async ()=>{
+      const name = $("#hName").value.trim();
+      if (!name){
+        openModal({ title:"Falta nombre", sub:"Completa el nombre del hábito", content:`<p>El hábito necesita un nombre.</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+        return;
+      }
+      const habit = state.editorHabitId
+        ? (state.habits.find(h=>h.id===state.editorHabitId) || {id: state.editorHabitId})
+        : { id: crypto.randomUUID(), type:"check" };
+
+      habit.name = name;
+      habit.window = $("#hWindow").value;
+      habit.priority = $("#hPriority").value;
+      habit.active = ($("#hActive").value === "true");
+      habit.type = "check";
+
+      await putHabit(habit);
+      state.habits = await getAllHabits();
+      recomputeActiveHabits();
+      clearHabitEditor();
+      renderHabits();
+      renderHabitFocusSelect();
+      await loadLogForDate(state.date);
+      renderToday();
+      await refreshDashboard();
+    });
+
+    $("#btnDeleteHabit").addEventListener("click", async ()=>{
+      if (!state.editorHabitId) return;
+      const id = state.editorHabitId;
+      const h = state.habits.find(x=>x.id===id);
+      openModal({
+        title:"Eliminar hábito",
+        sub:`Esto eliminará “${h?.name || "hábito"}” y lo quitará de tus registros`,
+        content:`<p>¿Confirmas? Puedes exportar datos antes si lo necesitas.</p>`,
+        actions:[
+          { label:"Cancelar", kind:"ghost", onClick: closeModal },
+          { label:"Eliminar", kind:"primary", onClick: async ()=>{
+            closeModal();
+            await deleteHabit(id);
+            state.habits = await getAllHabits();
+            recomputeActiveHabits();
+            clearHabitEditor();
+            renderHabits();
+            renderHabitFocusSelect();
+            await loadLogForDate(state.date);
+            renderToday();
+            await refreshDashboard();
+          }}
+        ]
+      });
+    });
+
+    $("#btnSeed").addEventListener("click", ()=>{
+      openModal({
+        title:"Reset a recomendados",
+        sub:"Reemplaza tu lista de hábitos por la lista recomendada",
+        content:`<p>Esto reemplaza tus hábitos actuales, pero NO borra los logs (solo quita/añade hábitos). Recomendación: exporta antes.</p>`,
+        actions:[
+          {label:"Cancelar", kind:"ghost", onClick: closeModal},
+          {label:"Sí, reemplazar", kind:"primary", onClick: async ()=>{
+            closeModal();
+            const seed = SEED_HABITS();
+            if (storageMode==="localstorage"){
+              localStorage.setItem("lifeos_habits", JSON.stringify(seed));
+            } else {
+              const tx = db.transaction("habits","readwrite");
+              await new Promise((resolve,reject)=>{
+                const store = tx.objectStore("habits");
+                const clr = store.clear();
+                clr.onsuccess=()=>resolve(true);
+                clr.onerror=()=>reject(clr.error);
+              });
+              for (const h of seed) await putHabit(h);
+            }
+            state.habits = await getAllHabits();
+            recomputeActiveHabits();
+            renderHabits();
+            renderHabitFocusSelect();
+            await loadLogForDate(state.date);
+            renderToday();
+            await refreshDashboard();
+          }}
+        ]
+      });
+    });
+
+    // settings
+    $("#btnSaveSettings").addEventListener("click", async ()=>{
+      const s = state.settings;
+      const readWin = (pref) => ({ start: $("#"+pref+"Start").value, end: $("#"+pref+"End").value });
+
+      s.windows.morning = readWin("m");
+      s.windows.afternoon = readWin("a");
+      s.windows.evening = readWin("e");
+      s.quiet.on = $("#quietOn").value === "true";
+      s.quiet.start = $("#quietStart").value;
+      s.quiet.end = $("#quietEnd").value;
+      s.alertCooldownMin = clamp(Number($("#alertCooldown").value||20), 1, 180);
+      s.daySuccessPct = clamp(Number($("#daySuccess").value||70), 50, 100);
+      s.autoRescueAt = $("#autoRescueAt").value || "18:30";
+
+      await kvSet("settings", s);
+      renderRules();
+      renderToday();
+      await refreshDashboard();
+
+      openModal({
+        title:"Guardado",
+        sub:"Configuración actualizada",
+        content:`<p>Listo. Ventanas y reglas actualizadas.</p>`,
+        actions:[{label:"Ok", kind:"primary", onClick: closeModal}]
+      });
+    });
+
+    $("#btnResetSettings").addEventListener("click", async ()=>{
+      state.settings = structuredClone(DEFAULT_SETTINGS);
+      await kvSet("settings", state.settings);
+      applyTheme(state.settings.theme);
+      renderSettings();
+      renderRules();
+      renderToday();
+      await refreshDashboard();
+    });
+
+    // dashboard controls
+    $("#btnRefreshDash").addEventListener("click", refreshDashboard);
+    periodMode.addEventListener("change", refreshDashboard);
+    dashDateAnchor.addEventListener("change", refreshDashboard);
+    habitFocus.addEventListener("change", refreshDashboard);
+
+    // delete selected logs
+    $("#btnDeleteSelectedLogs").addEventListener("click", deleteSelectedLogsInRange);
+
+    // export/import
+    $("#btnExportJSON").addEventListener("click", exportJSON);
+    $("#btnExportExcel").addEventListener("click", exportExcel);
+    $("#importFile").addEventListener("change", async (ev)=>{
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      await importJSON(f);
+      ev.target.value = "";
+    });
+
+    // reset
+    $("#btnHardReset").addEventListener("click", hardReset);
+
+    // theme
+    $("#btnTheme").addEventListener("click", async ()=>{
+      const next = (state.settings.theme === "dark") ? "light" : "dark";
+      applyTheme(next);
+      await kvSet("settings", state.settings);
+      await refreshDashboard();
+      renderMetrics();
+    });
+
+    // notifications enable
+    $("#btnNotify").addEventListener("click", async ()=>{
+      if (!("Notification" in window)){
+        openModal({ title:"No disponible", sub:"Tu navegador no soporta notificaciones", content:`<p>Usaremos solo pop-ups internos.</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}]});
+        return;
+      }
+
+      if (Notification.permission === "granted"){
+        state.settings.notificationsEnabled = !state.settings.notificationsEnabled;
+        await kvSet("settings", state.settings);
+        openModal({
+          title:"Notificaciones",
+          sub:`Estado: ${state.settings.notificationsEnabled ? "Activadas" : "Desactivadas"}`,
+          content:`<p>${state.settings.notificationsEnabled ? "Te avisaré cuando haya pendientes en tu ventana." : "Seguirás viendo pop-ups internos, sin notificación del sistema."}</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}]
+        });
+        return;
+      }
+
+      const perm = await Notification.requestPermission();
+      state.settings.notificationsEnabled = (perm === "granted");
+      await kvSet("settings", state.settings);
+      openModal({
+        title:"Notificaciones",
+        sub:`Permiso: ${perm}`,
+        content:`<p>${perm==="granted" ? "Listo. Puedes activar/desactivar con el mismo botón." : "No hay permiso. Seguiremos con pop-ups internos."}</p>`,
+        actions:[{label:"Ok", kind:"primary", onClick: closeModal}]
+      });
+    });
+
+    // metrics
+    $("#btnSaveProfile").addEventListener("click", async ()=>{
+      const h = Number($("#mHeightCm").value || 0) || null;
+      const sw = Number($("#mStartWeightKg").value || 0) || null;
+      const gw = Number($("#mGoalWeightKg").value || 0) || null;
+
+      if (!h || h < 80 || h > 250){
+        openModal({ title:"Altura inválida", sub:"Revisa el valor", content:`<p>Ingresa una altura en cm (80–250).</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+        return;
+      }
+
+      state.profile.heightCm = h;
+      state.profile.startWeightKg = sw;
+      state.profile.goalWeightKg = gw;
+      await kvSet("profile", state.profile);
+
+      renderMetrics();
+
+      openModal({ title:"Perfil guardado", sub:"Listo", content:`<p>Altura y pesos guardados.</p>`,
+        actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+    });
+
+    $("#btnClearMetricForm").addEventListener("click", ()=>{
+      $("#mmMonth").value = monthNow();
+      $("#mmWeight").value = "";
+      $("#mmWaist").value = "";
+      $("#mmBodyFat").value = "";
+      $("#mmRestHR").value = "";
+      $("#mmSleepAvg").value = "";
+    });
+
+    $("#btnSaveMonthlyMetric").addEventListener("click", async ()=>{
+      const month = $("#mmMonth").value;
+      const weight = Number($("#mmWeight").value || 0);
+      if (!month){
+        openModal({ title:"Falta mes", sub:"Selecciona el mes", content:`<p>Selecciona un mes (YYYY-MM).</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+        return;
+      }
+      if (!weight || weight < 20 || weight > 300){
+        openModal({ title:"Peso inválido", sub:"Revisa el valor", content:`<p>Ingresa un peso en kg (20–300).</p>`,
+          actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+        return;
+      }
+
+      const metric = {
+        month,
+        weightKg: weight,
+        waistCm: ($("#mmWaist").value!=="" ? Number($("#mmWaist").value) : null),
+        bodyFatPct: ($("#mmBodyFat").value!=="" ? Number($("#mmBodyFat").value) : null),
+        restHr: ($("#mmRestHR").value!=="" ? Number($("#mmRestHR").value) : null),
+        sleepAvgH: ($("#mmSleepAvg").value!=="" ? Number($("#mmSleepAvg").value) : null),
+        ts: Date.now()
+      };
+
+      await putMetric(metric);
+      state.metrics = (await getAllMetrics()).sort((a,b)=>a.month.localeCompare(b.month));
+      renderMetrics();
+
+      openModal({ title:"Guardado", sub:`Métrica ${month}`, content:`<p>Registro mensual guardado.</p>`,
+        actions:[{label:"Ok", kind:"primary", onClick: closeModal}] });
+    });
+
+    $("#btnRefreshMetrics").addEventListener("click", renderMetrics);
+    metricChartMode.addEventListener("change", refreshMetricsChart);
+
+    // modal close
+    $("#btnCloseModal").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (ev)=>{ if (ev.target === modalBackdrop) closeModal(); });
+    window.addEventListener("keydown", (ev)=>{ if (ev.key === "Escape" && modalBackdrop.classList.contains("show")) closeModal(); });
+  }
+
+  // ---------- Top pill status ----------
+  function updateTopPill(){
+    $("#pillDate").textContent = state.date;
+    const {pct} = dayStats(state.date, state.habits, state.log);
+    const w = currentWindowName();
+    $("#pillStatus").textContent = `${fmtPct(pct)} · ${w==="off" ? "sin ventana" : windowLabel(w)}`;
+  }
+
+  function refreshWindowBadge(){
+    const w = currentWindowName();
+    const dot = $("#currentWindowBadge .dot");
+    dot.className = "dot " + (w==="off" ? "bad" : "warn");
+    $("#currentWindowText").textContent = (w==="off") ? "Fuera de ventana" : `Ventana: ${windowLabel(w)}`;
+  }
+
+  setInterval(()=>{ refreshWindowBadge(); updateTopPill(); }, 30*1000);
+
+  // ---------- Start ----------
+  init().then(()=>{
+    const mode = (storageMode==="indexeddb") ? "IndexedDB" : "localStorage";
+    $("#pillStatus").textContent = $("#pillStatus").textContent + ` · ${mode}`;
+    // dashboard anchor default
+    $("#dashDateAnchor").value = todayISO();
+  }).catch((e)=>{
+    console.error(e);
+    $("#pillStatus").textContent = "Error al iniciar.";
+  });
+
+})();
+</script>
+
+<!--
+/* QUICK START
+1) Guarda este archivo como: index.html
+2) Ábrelo en tu navegador (Chrome/Edge/Firefox). Funciona offline.
+3) Lo nuevo:
+   - Tablero “visual”: Semana/Mes/Año + gráficos + tabla entendible.
+   - Botón “Borrar actividades seleccionadas”: borra historial del periodo, NO elimina el hábito.
+   - Módulo “Métricas”: altura/peso/IMC + evolución mensual + export en Excel.
+
+CHECKLIST DE VERIFICACIÓN (manual)
+[ ] Tablero: selecciona Semana/Mes/Año → cambia métricas + gráficos + tabla.
+[ ] Tablero: selecciona Actividad → tendencia cambia (actividad vs global).
+[ ] Tablero: marca 2-3 hábitos en “Borrar actividades seleccionadas” → borrar → confirmación → datos desaparecen en ese periodo.
+[ ] Export Excel: Datos → Exportar a Excel → abre .xls en Excel con 4 hojas (Habitos/Registros/Metricas/Config).
+[ ] Métricas: guarda perfil (altura/peso inicial) → guarda un mes → aparece IMC y gráfica.
+[ ] Persistencia: recarga → hábitos/logs/métricas siguen.
+
+NOTA
+- Excel export usa SpreadsheetML 2003 (.xls compatible) para evitar librerías externas y seguir offline-first.
+*/
+-->
+</body>
+</html>
